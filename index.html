@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>율량 민족사관수학학원 | 청주 율량동 수학학원 · Since 2003</title>
+<meta name="description" content="2003년부터 청주 율량동. 초3부터 고2까지 실력별 맞춤 분반, 금요일 테스트, 학교별 기출 분석, 학원 밖 질문까지. 율량 민족사관수학학원 043-214-7910">
+<link rel="icon" href="img/mark.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{
+  --red:#e3262d; --red-d:#c41a21; --red-soft:#fdeeee;
+  --ink:#14161a; --sub:#4b5059; --mute:#8a8f98;
+  --bg:#ffffff; --soft:#f5f6f8; --line:#e7e9ee; --dark:#15171c;
+  --r:20px; --wrap:1200px;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:var(--bg);font-size:17px;line-height:1.65;word-break:keep-all;-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,p{margin:0}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 24px}
+section{padding:120px 0}
+.sec-head{margin-bottom:56px}
+.sec-head .tag{display:inline-block;color:var(--red);font-weight:700;font-size:15px;margin-bottom:12px}
+.sec-head h2{font-size:clamp(30px,3.6vw,46px);font-weight:800;letter-spacing:-.03em;line-height:1.25}
+.sec-head p{margin-top:16px;color:var(--sub);font-size:18px;max-width:640px}
+.center{text-align:center}.center p{margin-left:auto;margin-right:auto}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:56px;padding:0 26px;border-radius:999px;font-weight:700;font-size:16px;transition:transform .2s var(--ease),background-color .2s,box-shadow .2s;border:0;cursor:pointer;white-space:nowrap}
+.btn:hover{transform:translateY(-2px)}
+.btn-red{background:var(--red);color:#fff}.btn-red:hover{background:var(--red-d);box-shadow:0 10px 24px rgba(227,38,45,.28)}
+.btn-kakao{background:#fee500;color:#191919}.btn-kakao:hover{box-shadow:0 10px 24px rgba(0,0,0,.12)}
+.btn-line{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}.btn-line:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.btn svg{width:20px;height:20px}
+
+/* header */
+.hd{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid transparent;transition:border-color .2s}
+.hd.scrolled{border-color:var(--line)}
+.hd .wrap{display:flex;align-items:center;justify-content:space-between;height:72px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.03em}
+.logo img{width:34px;height:34px}
+.logo small{display:block;font-size:12px;font-weight:600;color:var(--mute);letter-spacing:0;line-height:1;margin-bottom:3px}
+.gnb{display:flex;gap:34px;font-weight:600;font-size:16px}
+.gnb a{color:var(--sub);transition:color .2s}.gnb a:hover{color:var(--red)}
+.hd .btn{height:44px;padding:0 20px;font-size:15px}
+.menu-btn{display:none;width:44px;height:44px;border:0;background:none;cursor:pointer;padding:10px}
+.menu-btn span{display:block;height:2px;background:var(--ink);margin:6px 0;border-radius:2px}
+
+/* hero */
+.hero{padding:56px 0 100px}
+.hero .wrap{display:grid;grid-template-columns:1.05fr 1fr;gap:56px;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:8px;background:var(--red-soft);color:var(--red);font-weight:700;font-size:14px;padding:8px 14px;border-radius:999px}
+.badge i{width:7px;height:7px;border-radius:50%;background:var(--red);display:block}
+.hero h1{margin-top:22px;font-size:clamp(40px,5.4vw,68px);font-weight:800;letter-spacing:-.045em;line-height:1.15}
+.hero h1 em{font-style:normal;color:var(--red)}
+.hero .lead{margin-top:22px;font-size:19px;color:var(--sub);line-height:1.7}
+.hero .cta{margin-top:34px;display:flex;gap:12px;flex-wrap:wrap}
+.stats{margin-top:44px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:520px}
+.stats div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.stats b{display:block;font-size:24px;font-weight:800;letter-spacing:-.03em}
+.stats span{font-size:14px;color:var(--mute)}
+.hero-pics{position:relative;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;gap:14px}
+.hero-pics img{width:100%;height:100%;object-fit:cover;border-radius:var(--r)}
+.hero-pics .p1{grid-column:1 / 3;aspect-ratio:16/10}
+.hero-pics .p2,.hero-pics .p3{aspect-ratio:1}
+.hero-float{position:absolute;left:-28px;bottom:36px;background:#fff;border-radius:16px;padding:16px 20px;box-shadow:0 16px 40px rgba(20,22,26,.14);display:flex;gap:14px;align-items:center}
+.hero-float b{font-size:28px;font-weight:800;color:var(--red);letter-spacing:-.03em;line-height:1}
+.hero-float span{font-size:14px;color:var(--sub);line-height:1.4}
+
+/* strengths */
+.str-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.str{background:var(--soft);border-radius:var(--r);padding:34px 30px;transition:transform .3s var(--ease),box-shadow .3s}
+.str:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(20,22,26,.08);background:#fff}
+.str .num{width:48px;height:48px;border-radius:14px;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px}
+.str h3{margin-top:22px;font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.35}
+.str p{margin-top:10px;color:var(--sub);font-size:16px}
+
+/* feature rows */
+.feat{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:center}
+.feat + .feat{margin-top:110px}
+.feat.rev .feat-img{order:2}
+.feat-img{position:relative}
+.feat-img img{border-radius:24px;width:100%;aspect-ratio:1;object-fit:cover}
+.feat-img .chip{position:absolute;right:20px;bottom:20px;background:#fff;border-radius:14px;padding:12px 16px;font-weight:700;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.feat-txt .tag{color:var(--red);font-weight:700;font-size:15px}
+.feat-txt h3{margin-top:10px;font-size:clamp(28px,3vw,38px);font-weight:800;letter-spacing:-.035em;line-height:1.3}
+.feat-txt > p{margin-top:16px;color:var(--sub);font-size:18px}
+.checks{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:12px}
+.checks li{display:flex;gap:12px;align-items:flex-start;font-size:17px;font-weight:500}
+.checks li::before{content:"";flex:none;width:22px;height:22px;margin-top:3px;border-radius:50%;background:var(--red-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e3262d' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/14px no-repeat}
+.levels{margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.levels div{background:var(--soft);border-radius:14px;padding:14px 16px;font-size:15px;color:var(--sub);line-height:1.5}
+.levels b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}
+
+/* results */
+.results{background:var(--dark);color:#fff}
+.results .sec-head .tag{color:#ff6b70}
+.results .sec-head p{color:#b6bac3}
+.res-grid{display:grid;grid-template-columns:1fr 1fr 0.8fr;gap:20px}
+.res{background:#1f2229;border-radius:var(--r);padding:34px 32px}
+.res .who{font-size:15px;color:#b6bac3}
+.res .who b{color:#fff}
+.res .scores{margin-top:20px;display:flex;align-items:center;gap:14px;font-size:clamp(34px,3.6vw,46px);font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.res .scores i{font-style:normal;color:#ff6b70;font-size:.6em}
+.res .ranks{margin-top:10px;display:flex;gap:10px;flex-wrap:wrap}
+.res .ranks span{background:#2b2f38;border-radius:999px;padding:5px 12px;font-size:14px;color:#d6d9df}
+.res .ranks span.hl{background:var(--red);color:#fff}
+.res p.note{margin-top:18px;color:#b6bac3;font-size:15px}
+.res-img{border-radius:var(--r);overflow:hidden;background:#000}
+.res-img img{width:100%;height:100%;object-fit:cover}
+
+/* week flow */
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;counter-reset:s}
+.step{position:relative;border:1px solid var(--line);border-radius:var(--r);padding:30px 26px}
+.step .day{display:inline-block;font-size:14px;font-weight:700;color:var(--red);background:var(--red-soft);border-radius:999px;padding:4px 12px}
+.step h3{margin-top:18px;font-size:21px;font-weight:800;letter-spacing:-.03em}
+.step p{margin-top:8px;color:var(--sub);font-size:16px}
+.step:not(:last-child)::after{content:"";position:absolute;right:-15px;top:50%;width:10px;height:10px;border-top:2px solid #c8ccd3;border-right:2px solid #c8ccd3;transform:translateY(-50%) rotate(45deg)}
+
+/* classes */
+.classes{background:var(--soft)}
+.tabs{display:inline-flex;background:#fff;border-radius:999px;padding:6px;gap:4px;border:1px solid var(--line);margin-bottom:28px;flex-wrap:wrap}
+.tabs button{border:0;background:none;font:inherit;font-weight:700;font-size:16px;color:var(--sub);height:44px;padding:0 22px;border-radius:999px;cursor:pointer;transition:background-color .2s,color .2s}
+.tabs button[aria-selected="true"]{background:var(--ink);color:#fff}
+.cls-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.cls{background:#fff;border-radius:var(--r);padding:28px 26px;display:flex;flex-direction:column;gap:14px;transition:transform .3s var(--ease),box-shadow .3s}
+.cls:hover{transform:translateY(-4px);box-shadow:0 16px 36px rgba(20,22,26,.08)}
+.cls .top{display:flex;justify-content:space-between;align-items:center}
+.cls .grade{font-size:14px;font-weight:700;color:var(--mute)}
+.cls .lv{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--sub)}
+.cls .lv.hi{background:var(--red-soft);color:var(--red)}
+.cls h3{font-size:22px;font-weight:800;letter-spacing:-.03em}
+.cls .time{display:flex;gap:8px;align-items:center;font-weight:700;font-size:16px}
+.cls .time small{font-weight:500;color:var(--mute);font-size:14px}
+.cls .books{display:flex;gap:6px;margin-top:auto}
+.cls .books img{width:44px;height:58px;object-fit:cover;border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.cls .books span{font-size:14px;color:var(--sub);align-self:center;margin-left:6px;line-height:1.45}
+.cls-note{margin-top:24px;font-size:15px;color:var(--sub);background:#fff;border-radius:14px;padding:16px 20px}
+.cls-note b{color:var(--ink)}
+[hidden]{display:none!important}
+
+/* teachers */
+.tch-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.tch{border-radius:var(--r);background:var(--soft);padding:30px 26px}
+.tch .av{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:24px;color:#fff;background:var(--ink)}
+.tch:first-child .av{background:var(--red)}
+.tch .role{margin-top:20px;font-size:14px;font-weight:700;color:var(--red)}
+.tch h3{margin-top:4px;font-size:22px;font-weight:800;letter-spacing:-.03em}
+.tch p{margin-top:10px;color:var(--sub);font-size:16px}
+.tch-more{margin-top:20px;text-align:center;color:var(--sub);font-size:16px}
+
+/* gallery */
+.gallery{background:var(--soft)}
+.gal{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:14px}
+.gal a{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:1;display:block}
+.gal a.big{grid-column:span 2;grid-row:span 2}
+.gal img{width:100%;height:100%;object-fit:cover;transition:transform .6s var(--ease)}
+.gal a:hover img{transform:scale(1.06)}
+.gal figcaption{position:absolute;left:12px;bottom:12px;background:rgba(20,22,26,.72);color:#fff;font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px}
+.gal-more{margin-top:32px;text-align:center}
+
+/* faq */
+.faq-list{max-width:860px;margin:0 auto}
+.faq-list details{border-bottom:1px solid var(--line)}
+.faq-list summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:26px 4px;font-size:19px;font-weight:700;letter-spacing:-.02em}
+.faq-list summary::-webkit-details-marker{display:none}
+.faq-list summary::before{content:"Q";color:var(--red);font-weight:800;margin-right:-6px}
+.faq-list summary span{flex:1}
+.faq-list summary::after{content:"+";font-size:26px;font-weight:400;color:var(--mute);transition:transform .25s var(--ease)}
+.faq-list details[open] summary::after{transform:rotate(45deg)}
+.faq-list details p{padding:0 4px 26px 32px;color:var(--sub);font-size:17px}
+
+/* location */
+.loc{display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:stretch}
+.map{border-radius:var(--r);overflow:hidden;min-height:420px;background:var(--soft)}
+.map iframe{width:100%;height:100%;min-height:420px;border:0;display:block}
+.info{display:flex;flex-direction:column;gap:14px}
+.info .row{display:flex;gap:16px;align-items:flex-start;padding:20px 22px;background:var(--soft);border-radius:16px}
+.info .row svg{flex:none;width:24px;height:24px;color:var(--red);margin-top:2px}
+.info .row b{display:block;font-size:14px;color:var(--mute);font-weight:600}
+.info .row span{font-size:18px;font-weight:700}
+.info .btns{display:flex;gap:10px;margin-top:6px;flex-wrap:wrap}
+.info .btns .btn{flex:1;height:52px}
+
+/* cta band */
+.band{padding:0 0 120px}
+.band .box{background:var(--red);color:#fff;border-radius:28px;padding:64px 56px;display:flex;justify-content:space-between;align-items:center;gap:32px;flex-wrap:wrap;position:relative;overflow:hidden}
+.band h2{font-size:clamp(28px,3.4vw,42px);font-weight:800;letter-spacing:-.035em;line-height:1.3}
+.band p{margin-top:10px;font-size:18px;opacity:.9}
+.band .btns{display:flex;gap:12px;flex-wrap:wrap;position:relative}
+.band .btn-white{background:#fff;color:var(--ink)}
+.band .btn-ghost{background:rgba(255,255,255,.16);color:#fff}
+.band .deco{position:absolute;right:-40px;top:-60px;width:260px;opacity:.12;pointer-events:none}
+
+/* footer */
+.ft{background:var(--dark);color:#9aa0aa;padding:56px 0 110px;font-size:15px}
+.ft .wrap{display:flex;justify-content:space-between;gap:32px;flex-wrap:wrap}
+.ft .logo{color:#fff}
+.ft p{margin-top:14px;line-height:1.8}
+.ft nav{display:flex;gap:22px;flex-wrap:wrap}
+.ft nav a{color:#d6d9df}
+.ft nav a:hover{color:#fff}
+
+/* mobile quick bar */
+.qbar{display:none}
+
+/* reveal */
+.js .rv{opacity:0;transform:translateY(28px);transition:opacity .7s var(--ease),transform .7s var(--ease);transition-delay:var(--d,0s)}
+.js .rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.js .rv{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+
+/* tablet */
+@media (max-width:1024px){
+  .gnb,.hd .btn{display:none}
+  .menu-btn{display:block}
+  .hd.open .gnb{display:flex;position:absolute;top:72px;left:0;right:0;flex-direction:column;gap:0;background:#fff;border-bottom:1px solid var(--line);padding:8px 24px 16px}
+  .hd.open .gnb a{padding:14px 0;border-bottom:1px solid var(--soft);font-size:17px}
+  .hero .wrap{grid-template-columns:1fr;gap:44px}
+  .hero{background:#fff}
+  .hero-float{left:16px}
+  .str-grid{grid-template-columns:1fr 1fr}
+  .feat{grid-template-columns:1fr;gap:36px}
+  .feat.rev .feat-img{order:0}
+  .res-grid{grid-template-columns:1fr 1fr}
+  .res-img{grid-column:1 / -1;max-height:340px}
+  .flow{grid-template-columns:1fr 1fr}
+  .step::after{display:none}
+  .tch-grid{grid-template-columns:1fr 1fr}
+  .cls-grid{grid-template-columns:1fr 1fr}
+  .loc{grid-template-columns:1fr}
+}
+/* phone */
+@media (max-width:640px){
+  body{font-size:16px}
+  section{padding:80px 0}
+  .wrap{padding:0 20px}
+  .sec-head{margin-bottom:36px}
+  .sec-head p{font-size:16px}
+  .hero{padding:32px 0 72px}
+  .hero .lead{font-size:17px}
+  .hero .cta .btn{flex:1}
+  .stats b{font-size:20px}
+  .stats div{padding:14px}
+  .hero-float{bottom:16px;padding:12px 14px}
+  .hero-float b{font-size:22px}
+  .str-grid{grid-template-columns:1fr}
+  .str{padding:28px 24px}
+  .feat + .feat{margin-top:72px}
+  .feat-txt > p{font-size:16px}
+  .levels{grid-template-columns:1fr}
+  .res-grid{grid-template-columns:1fr}
+  .res{padding:28px 24px}
+  .flow{grid-template-columns:1fr}
+  .tabs{display:flex;width:100%}
+  .tabs button{flex:1;padding:0 4px;font-size:14px;white-space:nowrap}
+  .stats b{white-space:nowrap;font-size:18px}
+  .res-img{max-height:300px}
+  .res-img img{object-position:center 30%}
+  .tch-grid{grid-template-columns:1fr}
+  .cls-grid{grid-template-columns:1fr}
+  .gal{grid-template-columns:1fr 1fr;gap:10px}
+  .faq-list summary{font-size:17px;padding:22px 2px}
+  .map,.map iframe{min-height:300px}
+  .band{padding-bottom:80px}
+  .band .box{padding:44px 28px;border-radius:24px}
+  .band .btns,.band .btn{width:100%}
+  .qbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:60;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);border-top:1px solid var(--line)}
+  .qbar .btn{height:50px;font-size:16px}
+}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js')</script>
+
+<header class="hd" id="hd">
+  <div class="wrap">
+    <a class="logo" href="#top"><img src="img/mark.png" alt="" width="34" height="34"><span><small>율량</small>민족사관수학학원</span></a>
+    <nav class="gnb" id="gnb" aria-label="주요 메뉴">
+      <a href="#why">학원 강점</a>
+      <a href="#results">성적 결과</a>
+      <a href="#classes">수업 안내</a>
+      <a href="#gallery">학원 풍경</a>
+      <a href="#location">오시는 길</a>
+    </nav>
+    <a class="btn btn-red" href="http://pf.kakao.com/_xlxeknn" target="_blank" rel="noopener">상담 신청</a>
+    <button class="menu-btn" id="menuBtn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="gnb"><span></span><span></span><span></span></button>
+  </div>
+</header>
+
+<main id="top">
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="badge rv"><i></i>Since 2003 · 청주 율량동</span>
+      <h1 class="rv" style="--d:.08s">수학, <em>진심</em>으로<br>가르칩니다</h1>
+      <p class="lead rv" style="--d:.16s">초등부터 고등까지, 실력별로 나눈 반에서<br>우리 아이에게 꼭 맞는 수업을 합니다.</p>
+      <div class="cta rv" style="--d:.24s">
+        <a class="btn btn-red" href="http://pf.kakao.com/_xlxeknn" target="_blank" rel="noopener">카카오톡 무료 상담</a>
+        <a class="btn btn-line" href="tel:0432147910"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>043-214-7910</a>
+      </div>
+      <div class="stats rv" style="--d:.32s">
+        <div><b>23년</b><span>율량동 한자리</span></div>
+        <div><b>초3~고2</b><span>전 학년 수업</span></div>
+        <div><b>강의실 8개</b><span>실력별 분반</span></div>
+      </div>
+    </div>
+    <div class="hero-pics rv" style="--d:.15s">
+      <img class="p1" src="img/class-board.jpg" alt="선생님이 칠판에 도형을 그리며 설명하는 수업 장면" width="640" height="640">
+      <img class="p2" src="img/class-study.jpg" alt="학생들이 문제를 푸는 강의실" width="640" height="480">
+      <img class="p3" src="img/class-focus.jpg" alt="집중해서 공부하는 학생들" width="640" height="640">
+      <div class="hero-float"><b>100점</b><span>율량중 정기고사<br>전교 1등 배출</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- WHY: 6 strengths -->
+<section id="why">
+  <div class="wrap">
+    <div class="sec-head center rv">
+      <span class="tag">WHY 민족사관</span>
+      <h2>민족사관수학학원이<br>다른 6가지 이유</h2>
+      <p>23년 동안 율량동 학부모님들이 믿고 보내 주신 이유입니다.</p>
+    </div>
+    <div class="str-grid">
+      <article class="str rv"><div class="num">01</div><h3>실력별 맞춤 분반</h3><p>개인 면담으로 실력과 공부 습관을 확인한 뒤 기초·선행·심화(특목)반으로 나눠 수업합니다.</p></article>
+      <article class="str rv" style="--d:.06s"><div class="num">02</div><h3>개념 → 문제풀이 2시간 수업</h3><p>1시간은 진도, 쉬는 시간 뒤 1시간은 문제풀이. 그날 배운 개념을 그날 내 것으로 만듭니다.</p></article>
+      <article class="str rv" style="--d:.12s"><div class="num">03</div><h3>매주 금요일 테스트</h3><p>편한 시간에 와서 시험 보고, 바로 채점하고, 선생님 피드백까지 받고 귀가합니다.</p></article>
+      <article class="str rv"><div class="num">04</div><h3>학교별 기출 분석</h3><p>율량중·청주중·주성중 등 근교 10개 학교 시험지와 교과서를 모아 학교별로 내신을 준비합니다.</p></article>
+      <article class="str rv" style="--d:.06s"><div class="num">05</div><h3>학원 밖에서도 질문 OK</h3><p>모르는 문제는 사진으로 보내면 늦은 밤에도 선생님이 손글씨 풀이로 답해 드립니다.</p></article>
+      <article class="str rv" style="--d:.12s"><div class="num">06</div><h3>자체 제작 교재</h3><p>기초 연산을 다지는 자체 제작 연산 교재와 수준별 교재로 빈틈없이 공부합니다.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURE ROWS -->
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="feat">
+      <div class="feat-img rv"><img src="img/class-test.jpg" alt="실력별 반에서 수업을 듣는 학생들" width="640" height="640" loading="lazy"><span class="chip">개인 면담 → 반 배정</span></div>
+      <div class="feat-txt rv" style="--d:.1s">
+        <span class="tag">실력별 맞춤 수업</span>
+        <h3>같은 학년이라도<br>수업은 다릅니다</h3>
+        <p>무리한 선행보다 소화할 수 있는 계획이 먼저입니다. 실력에 따라 필요한 수업이 다르기 때문에, 반을 나누고 커리큘럼도 다르게 갑니다.</p>
+        <div class="levels">
+          <div><b>하위권</b>작은 목표와 기초 문제로 자신감부터</div>
+          <div><b>중위권</b>과한 선행 대신 내신 상위권 목표</div>
+          <div><b>상위권</b>쉬운 문제 실수 줄이고 선행으로</div>
+          <div><b>최상위권</b>심화 선행으로 고등학교 미리 대비</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="feat rev">
+      <div class="feat-img rv"><img src="img/exam-pile.jpg" alt="학교별로 모은 기출 시험지 더미" width="640" height="640" loading="lazy"><span class="chip">근교 10개 학교 기출</span></div>
+      <div class="feat-txt rv" style="--d:.1s">
+        <span class="tag">내신 대비</span>
+        <h3>우리 학교 시험에<br>딱 맞춰 준비합니다</h3>
+        <p>학교마다 시험 스타일과 교과서가 다릅니다. 근교 학교 기출과 교과서를 학교별로 모아 분석하고, 그 학교 시험에 맞는 문제로 대비합니다.</p>
+        <ul class="checks">
+          <li>율량중 · 청주중 · 대성여중 · 주성중 · 중앙중 · 중앙여중</li>
+          <li>내수중 · 증평중 · 증평여중 · 형석중</li>
+          <li>시험 기간 학교별 맞춤 대비 수업</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="feat">
+      <div class="feat-img rv"><img src="img/night-question.jpg" alt="밤 9시 17분 학생 질문에 10시 20분 손글씨 풀이로 답한 메시지" width="630" height="781" loading="lazy" style="object-position:top"><span class="chip">오후 9:17 질문 → 10:20 답장</span></div>
+      <div class="feat-txt rv" style="--d:.1s">
+        <span class="tag">끝까지 책임지는 관리</span>
+        <h3>모르는 문제는<br>밤에도 물어보세요</h3>
+        <p>늦은 시간도 마다하지 않는 선생님들. 학생이 편하게 질문할 수 있는 분위기가 스스로 공부하는 힘을 만듭니다.</p>
+        <ul class="checks">
+          <li>문제 사진만 보내면 손글씨 풀이로 답장</li>
+          <li>매주 금요일 테스트 + 즉시 채점·피드백</li>
+          <li>학생 개인 면담으로 세심한 관리</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RESULTS -->
+<section class="results" id="results">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="tag">성적 결과</span>
+      <h2>점수로 증명합니다</h2>
+      <p>정기고사 세 번의 실제 점수입니다.</p>
+    </div>
+    <div class="res-grid">
+      <div class="res rv">
+        <p class="who"><b>청주중 정○○</b> · 꾸준한 성적 향상</p>
+        <div class="scores">73.6 <i>→</i> 84.5 <i>→</i> 91.3</div>
+        <div class="ranks"><span>전교 31등</span><span>23등</span><span class="hl">17등</span></div>
+        <p class="note">세 번의 시험 만에 17.7점, 14등 상승</p>
+      </div>
+      <div class="res rv" style="--d:.08s">
+        <p class="who"><b>율량중 김○○</b> · 탄탄한 기초로 상위권 유지</p>
+        <div class="scores">100 <i>·</i> 96 <i>·</i> 100</div>
+        <div class="ranks"><span class="hl">전교 1등</span><span>5등</span><span class="hl">1등</span></div>
+        <p class="note">기초가 단단하면 성적이 흔들리지 않습니다</p>
+      </div>
+      <div class="res-img rv" style="--d:.16s"><img src="img/award.jpg" alt="1학기 중간고사 성적우수자 축하 게시물" width="361" height="640" loading="lazy"></div>
+    </div>
+  </div>
+</section>
+
+<!-- WEEK FLOW -->
+<section id="flow">
+  <div class="wrap">
+    <div class="sec-head center rv">
+      <span class="tag">일주일 수업 흐름</span>
+      <h2>배우고, 풀고, 확인하고, 묻고</h2>
+    </div>
+    <div class="flow">
+      <div class="step rv"><span class="day">수업 1시간</span><h3>개념 수업</h3><p>그날 진도의 개념을 정확하게 배웁니다.</p></div>
+      <div class="step rv" style="--d:.06s"><span class="day">수업 1시간</span><h3>문제 풀이</h3><p>쉬는 시간 뒤 바로 문제로 개념을 익힙니다.</p></div>
+      <div class="step rv" style="--d:.12s"><span class="day">매주 금요일</span><h3>테스트 · 피드백</h3><p>시험 보고 바로 채점, 틀린 이유까지 짚어 줍니다.</p></div>
+      <div class="step rv" style="--d:.18s"><span class="day">언제든</span><h3>질문 · 보충</h3><p>모르는 문제는 학원 밖에서도 질문할 수 있습니다.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- CLASSES -->
+<section class="classes" id="classes">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="tag">수업 안내</span>
+      <h2>학년별 반과 시간표</h2>
+      <p>학년을 누르면 해당 반만 볼 수 있어요. (겨울방학 설명회 기준)</p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="학년 선택">
+      <button role="tab" aria-selected="true" data-f="all">전체</button>
+      <button role="tab" aria-selected="false" data-f="m1">예비중1</button>
+      <button role="tab" aria-selected="false" data-f="m2">예비중2</button>
+      <button role="tab" aria-selected="false" data-f="m3">예비중3</button>
+      <button role="tab" aria-selected="false" data-f="etc">초등·고등</button>
+    </div>
+    <div class="cls-grid" id="clsGrid">
+      <article class="cls" data-g="m1"><div class="top"><span class="grade">예비중1</span><span class="lv">기초</span></div><h3>기초반</h3><p class="time">15:30 – 17:00 <small>월수금 / 화목금</small></p><div class="books"><img src="img/book-check-1-1.jpg" alt="체크체크 1-1"><img src="img/book-power-1-1.jpg" alt="수학의 힘 1-1"><span>체크체크 1-1<br>수학의 힘 1-1</span></div></article>
+      <article class="cls" data-g="m1"><div class="top"><span class="grade">예비중1</span><span class="lv">선행</span></div><h3>선행반</h3><p class="time">15:30 – 17:00 <small>월수금 / 화목금</small></p><div class="books"><img src="img/book-power-1-1.jpg" alt="수학의 힘 1-1"><img src="img/book-check-2-1.jpg" alt="체크체크 2-1"><span>수학의 힘 1-1<br>체크체크 2-1</span></div></article>
+      <article class="cls" data-g="m1"><div class="top"><span class="grade">예비중1</span><span class="lv hi">심화</span></div><h3>심화반</h3><p class="time">15:30 – 17:00 <small>월수금 / 화목금</small></p><div class="books"><img src="img/book-power-1-1.jpg" alt="수학의 힘 1-1"><img src="img/book-agrade-1.jpg" alt="에이급수학 1-상"><span>수학의 힘 1-1<br>에이급수학(상)</span></div></article>
+      <article class="cls" data-g="m2"><div class="top"><span class="grade">예비중2</span><span class="lv">선행</span></div><h3>선행반</h3><p class="time">19:00 – 21:00 <small>월수금 / 화목금</small></p><div class="books"><img src="img/book-check-2-2.jpg" alt="체크체크 2-2"><img src="img/book-power-2-2.jpg" alt="수학의 힘"><span>수학의 힘 2-1 · 체크체크 2-2<br>올백 2-1</span></div></article>
+      <article class="cls" data-g="m2"><div class="top"><span class="grade">예비중2</span><span class="lv hi">특목</span></div><h3>특목반</h3><p class="time">19:00 – 21:00 <small>월수금 / 화목금</small></p><div class="books"><img src="img/book-agrade-2.jpg" alt="에이급수학 2-상"><img src="img/book-power-2-2.jpg" alt="수학의 힘 2-2"><span>에이급 2-1 · 수학의 힘 2-2<br>체크체크 3-1</span></div></article>
+      <article class="cls" data-g="m3"><div class="top"><span class="grade">예비중3</span><span class="lv">선행</span></div><h3>선행반</h3><p class="time">20:00 – 22:00 <small>월수금 / 화목금</small></p><div class="books"><img src="img/book-check-3-2.jpg" alt="체크체크 3-2"><img src="img/book-check-3-1.jpg" alt="체크체크 3-1"><span>수학의 힘 3-1 · 체크체크 3-2<br>올백 3-1</span></div></article>
+      <article class="cls" data-g="m3"><div class="top"><span class="grade">예비중3</span><span class="lv hi">특목</span></div><h3>특목반</h3><p class="time">20:00 – 22:00 <small>월수금 / 화목금</small></p><div class="books"><img src="img/book-agrade-3.jpg" alt="에이급수학 3-상"><img src="img/book-power-3-2.jpg" alt="수학의 힘 3-2"><span>에이급 3-1 · 수학의 힘 3-2<br>쎈 라이트 수(상)</span></div></article>
+      <article class="cls" data-g="etc"><div class="top"><span class="grade">초등부</span><span class="lv">초3 ~ 초6</span></div><h3>초등 수학</h3><p class="time">평일 오후 <small>학년별 시간 상담 시 안내</small></p><div class="books"><img src="img/worksheet-basic.jpg" alt="자체 제작 연산 교재"><span>자체 제작 연산 교재<br>학년별 개념·연산</span></div></article>
+      <article class="cls" data-g="etc"><div class="top"><span class="grade">고등부</span><span class="lv hi">고1 · 고2</span></div><h3>고등 수학</h3><p class="time">평일 저녁 <small>학년별 시간 상담 시 안내</small></p><div class="books"><img src="img/worksheet-graph.jpg" alt="고등 개념 교재"><span>내신 · 수능 대비<br>학년별 수업</span></div></article>
+    </div>
+    <p class="cls-note"><b>금요일은 테스트 날!</b> 중등부는 월수금 또는 화목금 중 선택하고, 금요일에는 편한 시간에 와서 1시간 30분 테스트를 봅니다. 정확한 시간표와 수강료는 상담 시 안내드립니다.</p>
+  </div>
+</section>
+
+<!-- TEACHERS -->
+<section id="teachers">
+  <div class="wrap">
+    <div class="sec-head center rv">
+      <span class="tag">선생님 소개</span>
+      <h2>학생과 끈끈한 선생님들</h2>
+    </div>
+    <div class="tch-grid">
+      <article class="tch rv"><div class="av">백</div><p class="role">원장</p><h3>백철주</h3><p>20년 넘는 노하우. 최상위권부터 최하위권까지 맞춤 수업.</p></article>
+      <article class="tch rv" style="--d:.06s"><div class="av">이</div><p class="role">부원장</p><h3>이보원</h3><p>학생·학부모 만족도 100%에 가까운 세심한 관리.</p></article>
+      <article class="tch rv" style="--d:.12s"><div class="av">이</div><p class="role">중등부</p><h3>이수호</h3><p>학생들과 신뢰로 이어진 끈끈한 수업.</p></article>
+      <article class="tch rv" style="--d:.18s"><div class="av">윤</div><p class="role">중등부</p><h3>윤나연</h3><p>모르는 개념을 이해할 때까지 반복하는 다정한 교습.</p></article>
+    </div>
+    <p class="tch-more rv">이 밖에 초등부·고등부 전담 선생님들이 함께합니다.</p>
+  </div>
+</section>
+
+<!-- GALLERY -->
+<section class="gallery" id="gallery">
+  <div class="wrap">
+    <div class="sec-head center rv">
+      <span class="tag">학원 풍경</span>
+      <h2>공부도, 추억도 함께</h2>
+      <p>수업 시간의 집중, 시험 끝난 날의 파티까지. 인스타그램에서 더 많은 모습을 볼 수 있어요.</p>
+    </div>
+    <div class="gal">
+      <a class="big rv" href="https://www.instagram.com/minsa_1.618" target="_blank" rel="noopener"><img src="img/class-wide.jpg" alt="강의실에서 문제를 푸는 학생들" width="640" height="640" loading="lazy"><figcaption>수업 시간</figcaption></a>
+      <a class="rv" style="--d:.05s" href="https://www.instagram.com/minsa_1.618" target="_blank" rel="noopener"><img src="img/event-party.jpg" alt="시험 끝나고 함께 식사하는 학생들" width="640" height="640" loading="lazy"><figcaption>시험 끝난 날</figcaption></a>
+      <a class="rv" style="--d:.1s" href="https://www.instagram.com/minsa_1.618" target="_blank" rel="noopener"><img src="img/class-desk.jpg" alt="책상에서 공부하는 학생들" width="640" height="640" loading="lazy"><figcaption>자습</figcaption></a>
+      <a class="rv" style="--d:.15s" href="https://www.instagram.com/minsa_1.618" target="_blank" rel="noopener"><img src="img/event-festival.jpg" alt="수학 축제 행사에 참가한 학생들" width="640" height="640" loading="lazy"><figcaption>수학 축제</figcaption></a>
+      <a class="rv" style="--d:.2s" href="https://www.instagram.com/minsa_1.618" target="_blank" rel="noopener"><img src="img/solve-triangle.jpg" alt="빨간 펜으로 첨삭한 문제" width="1058" height="1079" loading="lazy"><figcaption>꼼꼼한 첨삭</figcaption></a>
+    </div>
+    <div class="gal-more rv"><a class="btn btn-line" href="https://www.instagram.com/minsa_1.618" target="_blank" rel="noopener">인스타그램 @minsa_1.618</a></div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq">
+  <div class="wrap">
+    <div class="sec-head center rv">
+      <span class="tag">FAQ</span>
+      <h2>자주 묻는 질문</h2>
+    </div>
+    <div class="faq-list rv">
+      <details><summary><span>수업 시간이 왜 2시간인가요?</span></summary><p>1시간은 진도를 나가고, 쉬는 시간 뒤 1시간은 문제를 풀며 그날 배운 개념을 바로 익힙니다. 한 번에 집중해서 하니 하루 시간 관리도 쉬워집니다.</p></details>
+      <details><summary><span>금요일 테스트는 어떻게 보나요?</span></summary><p>정해진 시간 없이 학생이 편한 시간에 와서 테스트를 봅니다. 그 자리에서 채점하고 선생님 피드백을 받은 뒤 귀가합니다.</p></details>
+      <details><summary><span>반은 어떻게 정하나요?</span></summary><p>개인 면담으로 현재 실력, 공부 습관, 목표를 확인한 뒤 기초·선행·심화(특목) 중 맞는 반으로 배정합니다.</p></details>
+      <details><summary><span>학원 밖에서도 질문할 수 있나요?</span></summary><p>네. 모르는 문제를 사진으로 보내면 선생님이 풀이를 써서 답장해 드립니다. 늦은 시간이어도 괜찮습니다.</p></details>
+      <details><summary><span>방학 특강도 있나요?</span></summary><p>방학마다 중1·중2·중3 수준별 특강(개념·선행·에이급, 주 2회 90분)을 운영합니다. 기존 정규 수업은 그대로 진행됩니다.</p></details>
+      <details><summary><span>수강료와 상담은 어떻게 하나요?</span></summary><p>카카오톡 채널이나 전화(043-214-7910)로 편하게 문의해 주세요. 학년과 실력에 맞는 반, 시간표, 수강료를 자세히 안내드립니다.</p></details>
+    </div>
+  </div>
+</section>
+
+<!-- LOCATION -->
+<section id="location" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="tag">오시는 길</span>
+      <h2>율량프라자 5층</h2>
+    </div>
+    <div class="loc">
+      <div class="map rv"><iframe title="율량 민족사관수학학원 위치 지도" src="https://maps.google.com/maps?q=%EC%B2%AD%EC%A3%BC%EC%8B%9C%20%EC%B2%AD%EC%9B%90%EA%B5%AC%20%EC%9C%A8%EB%9F%89%EB%A1%9C%20104&z=17&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+      <div class="info rv" style="--d:.1s">
+        <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg><div><b>주소</b><span>충북 청주시 청원구 율량로 104,<br>율량프라자 5층</span></div></div>
+        <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg><div><b>전화</b><span>043-214-7910</span></div></div>
+        <div class="row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><div><b>수업 시간</b><span>평일 오후 1시 – 밤 10시</span></div></div>
+        <div class="btns">
+          <a class="btn btn-red" href="https://map.naver.com/p/entry/place/36193092" target="_blank" rel="noopener">네이버 지도</a>
+          <a class="btn btn-kakao" href="http://pf.kakao.com/_xlxeknn" target="_blank" rel="noopener">카카오톡 상담</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA BAND -->
+<section class="band">
+  <div class="wrap">
+    <div class="box rv">
+      <img class="deco" src="img/mark.png" alt="">
+      <div>
+        <h2>우리 아이에게 맞는 반,<br>상담으로 찾아 드려요</h2>
+        <p>카카오톡으로 편하게 물어보세요. 빠르게 답변드립니다.</p>
+      </div>
+      <div class="btns">
+        <a class="btn btn-white" href="http://pf.kakao.com/_xlxeknn" target="_blank" rel="noopener">카카오톡 상담하기</a>
+        <a class="btn btn-ghost" href="tel:0432147910">전화 043-214-7910</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="ft">
+  <div class="wrap">
+    <div>
+      <a class="logo" href="#top"><img src="img/mark.png" alt="" width="34" height="34"><span>율량 민족사관수학학원</span></a>
+      <p>충북 청주시 청원구 율량로 104, 율량프라자 5층<br>Tel 043-214-7910 · Since 2003<br>© 율량 민족사관수학학원</p>
+    </div>
+    <nav aria-label="하단 메뉴">
+      <a href="#why">학원 강점</a><a href="#classes">수업 안내</a><a href="#location">오시는 길</a>
+      <a href="https://www.instagram.com/minsa_1.618" target="_blank" rel="noopener">인스타그램</a>
+      <a href="http://pf.kakao.com/_xlxeknn" target="_blank" rel="noopener">카카오톡</a>
+    </nav>
+  </div>
+</footer>
+
+<div class="qbar">
+  <a class="btn btn-line" href="tel:0432147910">전화 상담</a>
+  <a class="btn btn-kakao" href="http://pf.kakao.com/_xlxeknn" target="_blank" rel="noopener">카카오톡 상담</a>
+</div>
+
+<script>
+(() => {
+  const hd = document.getElementById('hd'), btn = document.getElementById('menuBtn');
+  addEventListener('scroll', () => hd.classList.toggle('scrolled', scrollY > 8), {passive:true});
+  btn.addEventListener('click', () => { const o = hd.classList.toggle('open'); btn.setAttribute('aria-expanded', o); });
+  document.querySelectorAll('.gnb a').forEach(a => a.addEventListener('click', () => { hd.classList.remove('open'); btn.setAttribute('aria-expanded', false); }));
+
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), {rootMargin:'0px 0px -6% 0px'});
+  document.querySelectorAll('.rv').forEach(el => io.observe(el));
+  /* safety: never leave content hidden */
+  setTimeout(() => document.querySelectorAll('.rv').forEach(el => { if (el.getBoundingClientRect().top < innerHeight) el.classList.add('in'); }), 300);
+
+  const tabs = document.querySelectorAll('.tabs button'), cards = document.querySelectorAll('#clsGrid .cls');
+  tabs.forEach(t => t.addEventListener('click', () => {
+    tabs.forEach(x => x.setAttribute('aria-selected', x === t));
+    cards.forEach(c => c.hidden = !(t.dataset.f === 'all' || c.dataset.g === t.dataset.f));
+  }));
+})();
+</script>
+</body>
+</html>
