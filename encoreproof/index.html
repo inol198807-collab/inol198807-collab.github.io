@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EncoreProof | PRO Music License Tracker</title>
+  <meta name="description" content="Track ASCAP, BMI, SESAC and GMR music licenses across every venue: renewal calendar, .ics reminders, fee-change history, and a printable one-page coverage summary. Local-only, no account.">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23111827'/%3E%3Cpath d='M7 13.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header no-print">
+    <div class="header-inner">
+      <div class="brand">
+        <svg class="brand-mark" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <rect width="26" height="26" rx="6" fill="#111827"></rect>
+          <path d="M7 13.5l4 4 8-9" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+        <span class="brand-name">EncoreProof</span>
+      </div>
+
+      <nav class="tabs" role="tablist" aria-label="Sections">
+        <button class="tab" type="button" role="tab" id="tabbtn-dashboard" data-tab="dashboard" aria-controls="panel-dashboard" aria-selected="true">Home</button>
+        <button class="tab" type="button" role="tab" id="tabbtn-renewals" data-tab="renewals" aria-controls="panel-renewals" aria-selected="false">Renewals</button>
+        <button class="tab" type="button" role="tab" id="tabbtn-fees" data-tab="fees" aria-controls="panel-fees" aria-selected="false">Fees</button>
+        <button class="tab" type="button" role="tab" id="tabbtn-proof" data-tab="proof" aria-controls="panel-proof" aria-selected="false">Proof</button>
+        <button class="tab" type="button" role="tab" id="tabbtn-backup" data-tab="backup" aria-controls="panel-backup" aria-selected="false">Backup</button>
+      </nav>
+
+      <span class="plan-pill" id="plan-pill" title="Current plan on this browser">Free plan</span>
+    </div>
+  </header>
+
+  <div class="demo-banner no-print" id="demo-banner" hidden>
+    <div class="demo-banner-inner">
+      <p><strong>Sample data.</strong> You are exploring 3 example venues (The Copper Tap, Harbor Grille, Southside Lounge). Changes here are not saved to your register.</p>
+      <button class="btn btn-primary btn-sm" type="button" id="btn-start-blank">Start my register</button>
+    </div>
+  </div>
+
+  <div class="app-banners no-print">
+    <div class="app-banner app-banner-danger" id="save-banner" hidden>
+      <div class="app-banner-inner">
+        <p><strong>Not saving.</strong> Your changes will be lost when you close this tab. Download a backup now.</p>
+        <button class="btn btn-sm" type="button" data-goto-tab="backup">Open Backup</button>
+      </div>
+    </div>
+    <div class="app-banner app-banner-danger" id="conflict-banner" hidden>
+      <div class="app-banner-inner">
+        <p><strong>This register changed in another tab.</strong> Reload to continue. Changes in this tab are not being saved.</p>
+        <button class="btn btn-sm" type="button" id="btn-reload-conflict">Reload</button>
+      </div>
+    </div>
+    <div class="app-banner app-banner-neutral" id="backup-reminder" hidden>
+      <div class="app-banner-inner">
+        <p><strong>Backup reminder.</strong> Your register lives only in this browser. Save a backup file so it survives cleared browser data or a new device.</p>
+        <button class="btn btn-sm btn-primary" type="button" id="btn-reminder-backup">Download backup</button>
+      </div>
+    </div>
+    <div class="app-banner app-banner-danger" id="storage-error-banner" hidden>
+      <div class="app-banner-inner" id="storage-error-inner"></div>
+    </div>
+  </div>
+
+  <main class="container" id="main">
+    <!-- Dashboard -->
+    <section class="tab-panel" id="panel-dashboard" role="tabpanel" aria-labelledby="tabbtn-dashboard">
+      <div class="page-head">
+        <div>
+          <h1>License register</h1>
+          <p class="page-sub">Every venue and the performing rights licenses that cover it.</p>
+        </div>
+        <button class="btn btn-primary" type="button" id="btn-add-venue">Add venue</button>
+      </div>
+      <p class="intro-note" id="dashboard-intro" hidden>Keep track of every ASCAP, BMI, SESAC and GMR license across your venues. See what renews next, what went up, and what is missing.</p>
+      <div class="stat-grid" id="stats-grid"></div>
+      <div id="dashboard-attention"></div>
+      <div id="dashboard-body"></div>
+    </section>
+
+    <!-- Renewals -->
+    <section class="tab-panel" id="panel-renewals" role="tabpanel" aria-labelledby="tabbtn-renewals" hidden>
+      <div class="page-head">
+        <div>
+          <h1>Renewal calendar</h1>
+          <p class="page-sub">Every dated license, soonest first. Export reminders to any calendar app as an .ics file.</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn" type="button" id="btn-ics-selected" disabled>Export selected (0)</button>
+          <button class="btn btn-primary" type="button" id="btn-ics-all">Export all (.ics)</button>
+        </div>
+      </div>
+      <div id="renewals-body"></div>
+    </section>
+
+    <!-- Fee Changes -->
+    <section class="tab-panel" id="panel-fees" role="tabpanel" aria-labelledby="tabbtn-fees" hidden>
+      <div class="page-head">
+        <div>
+          <h1>Fee history and renewal quotes</h1>
+          <p class="page-sub">What you paid last year against this year's quote, so you can spot an increase and ask about it before you renew.</p>
+        </div>
+      </div>
+      <div id="fees-summary"></div>
+      <div id="fees-body"></div>
+    </section>
+
+    <!-- Proof of Coverage -->
+    <section class="tab-panel" id="panel-proof" role="tabpanel" aria-labelledby="tabbtn-proof" hidden>
+      <div class="page-head">
+        <div>
+          <h1>Proof of Coverage</h1>
+          <p class="page-sub">A one-page, self-reported summary of the license records in force for one venue. Print it or save it as PDF.</p>
+        </div>
+      </div>
+      <div class="proof-toolbar no-print">
+        <div class="field field-inline">
+          <label for="proof-select">Venue</label>
+          <select id="proof-select"></select>
+        </div>
+        <button class="btn btn-primary" type="button" id="btn-print-proof">Print / Save as PDF</button>
+        <label class="checkline" for="chk-proof-accounts">
+          <input type="checkbox" id="chk-proof-accounts" checked>
+          <span>Show account numbers</span>
+        </label>
+        <label class="checkline" for="chk-proof-fees">
+          <input type="checkbox" id="chk-proof-fees" checked>
+          <span>Show annual fees</span>
+        </label>
+      </div>
+      <p class="proof-hint no-print">In the print dialog, choose <strong>Save as PDF</strong> as the destination. Only this sheet prints; menus, tabs and buttons are left out.</p>
+      <div id="proof-preview"></div>
+    </section>
+
+    <!-- Backup -->
+    <section class="tab-panel" id="panel-backup" role="tabpanel" aria-labelledby="tabbtn-backup" hidden>
+      <div class="page-head">
+        <div>
+          <h1>Backup and export</h1>
+          <p class="page-sub">Your register lives in this browser only. Export a backup regularly, or move it to another computer.</p>
+        </div>
+      </div>
+
+      <div class="backup-grid">
+        <section class="panel">
+          <h2 class="panel-title">Full backup (JSON)</h2>
+          <p class="panel-text">A complete copy of every venue, license, and fee history entry. Restoring replaces everything currently stored in this browser. Your Pro license key is not included.</p>
+          <div class="button-row">
+            <button class="btn btn-primary" type="button" id="btn-download-json">Download backup (.json)</button>
+            <input type="file" id="file-restore" accept=".json,application/json" hidden>
+            <button class="btn" type="button" id="btn-restore-json">Restore from file</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">CSV export</h2>
+          <p class="panel-text">One row per license. Opens in Excel, Numbers or Google Sheets.</p>
+          <label class="checkline" for="chk-csv-guard">
+            <input type="checkbox" id="chk-csv-guard" checked>
+            <span>Safer for spreadsheets (recommended): prefix cells starting with <code>=</code>, <code>+</code>, <code>-</code> or <code>@</code> with an apostrophe</span>
+          </label>
+          <div class="button-row">
+            <button class="btn btn-primary" type="button" id="btn-export-csv">Export CSV</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">Privacy and storage</h2>
+          <p class="panel-text">Your venue and license records are never uploaded. They stay in this browser's local storage. If you activate Pro, your license key is sent to Gumroad for verification.</p>
+          <div class="button-row">
+            <button class="btn btn-danger" type="button" id="btn-clear-data">Delete all data in this browser</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="backup-status" id="backup-status" role="status" aria-live="polite" hidden></div>
+    </section>
+  </main>
+
+  <footer class="site-footer no-print">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <strong>EncoreProof</strong>
+        <span>PRO music license tracking for multi-venue operators</span>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <button class="btn-link" type="button" id="btn-help">Help &amp; FAQ</button>
+        <button class="btn-link" type="button" id="btn-open-pro">Upgrade to Pro</button>
+        <a href="#" id="link-support-footer">Support</a>
+      </nav>
+    </div>
+    <div class="footer-fine">
+      <p>EncoreProof is an independent tool and is not affiliated with, endorsed by, or connected to ASCAP, BMI, SESAC, or GMR. It is a tracking and recordkeeping aid, not legal advice. License fees and requirements vary; confirm them directly with each performing rights organization.</p>
+      <p>Your venue and license records stay in this browser. Subscriptions are billed by Gumroad and can be renewed or canceled there at any time. Refunds within <span id="refund-days">14</span> days: email <a href="#" id="link-support-inline">support</a>.</p>
+    </div>
+  </footer>
+
+  <!-- Venue modal -->
+  <div class="modal-overlay" id="modal-venue" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="venue-modal-title">
+      <div class="modal-head">
+        <h2 id="venue-modal-title">Add venue</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Close">×</button>
+      </div>
+      <form id="venue-form" novalidate>
+        <div class="field">
+          <label for="venue-name">Venue name</label>
+          <input id="venue-name" name="name" type="text" maxlength="120" autocomplete="off" placeholder="e.g. The Copper Tap">
+        </div>
+        <div class="field">
+          <label for="venue-address">Address</label>
+          <input id="venue-address" name="address" type="text" maxlength="200" autocomplete="off" placeholder="Street, city, state">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="venue-type">Venue type</label>
+            <select id="venue-type" name="type">
+              <option value="Bar">Bar</option>
+              <option value="Restaurant">Restaurant</option>
+              <option value="Gym">Gym</option>
+              <option value="Lounge">Lounge</option>
+              <option value="Cafe">Cafe</option>
+              <option value="Retail">Retail</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="venue-music">Music type</label>
+            <select id="venue-music" name="musicType">
+              <option value="Background">Background</option>
+              <option value="TV">TV</option>
+              <option value="Live">Live</option>
+              <option value="DJ">DJ</option>
+              <option value="Karaoke">Karaoke</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="venue-capacity">Capacity</label>
+            <input id="venue-capacity" name="capacity" type="number" min="0" max="1000000" step="1" inputmode="numeric" placeholder="Seats / occupancy">
+          </div>
+        </div>
+        <p class="form-error" id="venue-form-error" role="alert" hidden></p>
+        <div class="modal-actions">
+          <button class="btn" type="button" data-close-modal>Cancel</button>
+          <button class="btn btn-primary" type="submit" id="venue-save">Save venue</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- License modal -->
+  <div class="modal-overlay" id="modal-license" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="license-modal-title">
+      <div class="modal-head">
+        <div>
+          <h2 id="license-modal-title">Add PRO license</h2>
+          <p class="modal-sub" id="license-modal-sub"></p>
+        </div>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Close">×</button>
+      </div>
+      <form id="license-form" novalidate>
+        <div class="field-row">
+          <div class="field">
+            <label for="license-pro">PRO</label>
+            <select id="license-pro" name="pro">
+              <option value="ASCAP">ASCAP</option>
+              <option value="BMI">BMI</option>
+              <option value="SESAC">SESAC</option>
+              <option value="GMR">GMR</option>
+              <option value="Custom">Custom</option>
+            </select>
+          </div>
+          <div class="field" id="license-custom-wrap" hidden>
+            <label for="license-custom-pro">PRO name</label>
+            <input id="license-custom-pro" name="customPro" type="text" maxlength="60" autocomplete="off" placeholder="e.g. SOCAN">
+          </div>
+          <div class="field">
+            <label for="license-fee">Annual fee (USD)</label>
+            <input id="license-fee" name="annualFee" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="license-account">Account number</label>
+            <input id="license-account" name="accountNumber" type="text" maxlength="80" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="license-number">License number</label>
+            <input id="license-number" name="licenseNumber" type="text" maxlength="80" autocomplete="off">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="license-start">Coverage start date</label>
+            <input id="license-start" name="startDate" type="date">
+          </div>
+          <div class="field">
+            <label for="license-renewal">Renewal date</label>
+            <input id="license-renewal" name="renewalDate" type="date">
+          </div>
+        </div>
+        <div class="check-row">
+          <label class="checkline" for="license-autorenew">
+            <input id="license-autorenew" name="autoRenew" type="checkbox" checked>
+            <span>Renews automatically</span>
+          </label>
+          <label class="checkline" for="license-pending">
+            <input id="license-pending" name="pending" type="checkbox">
+            <span>Pending (not yet issued or date unknown)</span>
+          </label>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="license-contact-name">Contact name</label>
+            <input id="license-contact-name" name="contactName" type="text" maxlength="120" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="license-contact-email">Contact email</label>
+            <input id="license-contact-email" name="contactEmail" type="email" maxlength="160" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="license-contact-phone">Contact phone</label>
+            <input id="license-contact-phone" name="contactPhone" type="tel" maxlength="60" autocomplete="off">
+          </div>
+        </div>
+        <div class="field">
+          <label for="license-notes">Notes</label>
+          <textarea id="license-notes" name="notes" rows="2" maxlength="2000" placeholder="Rate basis, performance limits, rep name"></textarea>
+        </div>
+        <p class="form-error" id="license-form-error" role="alert" hidden></p>
+        <div class="modal-actions">
+          <button class="btn" type="button" data-close-modal>Cancel</button>
+          <button class="btn btn-primary" type="submit" id="license-save">Save license</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Pro modal -->
+  <div class="modal-overlay" id="modal-pro" hidden>
+    <div class="modal modal-pro" role="dialog" aria-modal="true" aria-labelledby="pro-modal-title">
+      <div class="modal-head">
+        <h2 id="pro-modal-title">EncoreProof Pro</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Close">×</button>
+      </div>
+      <div class="notice notice-warn" id="pro-context" hidden></div>
+
+      <div id="pro-active" hidden>
+        <div class="active-box">
+          <p class="active-title">Pro is active on this browser</p>
+          <p class="muted" id="pro-active-detail"></p>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-danger btn-sm" type="button" id="btn-deactivate-pro">Deactivate on this browser</button>
+          <button class="btn btn-sm" type="button" data-close-modal>Done</button>
+        </div>
+      </div>
+
+      <div id="pro-offer">
+        <p class="modal-lead">The Free plan covers one venue with every feature included. Pro adds more venues in this browser (up to 200 in total).</p>
+
+        <div class="plan-grid">
+          <div class="plan-card">
+            <div class="plan-name">Monthly</div>
+            <div class="plan-price" id="price-monthly"><span class="plan-amount">$9</span><span class="plan-per">/month</span></div>
+            <p class="plan-note" id="monthly-note">Renews every month until you cancel. Billed by Gumroad.</p>
+            <button class="btn btn-block" type="button" id="btn-checkout-monthly">Continue to checkout</button>
+          </div>
+          <div class="plan-card plan-card-featured">
+            <div class="plan-name">Annual <span class="badge badge-save" id="annual-save-badge">Save 45%</span></div>
+            <div class="plan-price" id="price-annual"><span class="plan-amount">$59</span><span class="plan-per">/year</span></div>
+            <p class="plan-note" id="annual-note">Renews every year until you cancel. $49 less than 12 monthly payments.</p>
+            <button class="btn btn-primary btn-block" type="button" id="btn-checkout-annual">Continue to checkout</button>
+          </div>
+        </div>
+
+        <div class="notice notice-warn" id="config-pending" hidden>
+          <strong>Checkout / Product ID pending configuration.</strong>
+          Pro is not available to buy yet; the Free plan works fully for one venue. Setup details are in <code>config.js</code>.
+        </div>
+
+        <div class="verify-block">
+          <h3>Already purchased?</h3>
+          <p class="muted">Paste the license key from your Gumroad receipt. The key is verified with Gumroad's license API.</p>
+          <form id="verify-form" novalidate>
+            <label class="sr-only" for="license-key">License key</label>
+            <input id="license-key" name="license_key" type="text" placeholder="License key" autocomplete="off" spellcheck="false">
+            <button class="btn" type="submit" id="btn-verify">Verify license</button>
+          </form>
+          <p class="form-message" id="pro-message" role="alert" hidden></p>
+        </div>
+      </div>
+
+      <p class="modal-foot-note">Billing, invoices and cancellations are handled by Gumroad. Questions or refunds: <a href="#" id="link-support-pro">support</a>.</p>
+    </div>
+  </div>
+
+  <!-- Help modal -->
+  <div class="modal-overlay" id="modal-help" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+      <div class="modal-head">
+        <h2 id="help-modal-title">Help &amp; FAQ</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Close">×</button>
+      </div>
+      <div class="faq">
+        <h3>What does EncoreProof do?</h3>
+        <p>It keeps one register of your venues and the music licenses that cover each one (ASCAP, BMI, SESAC, GMR or a custom licensing organization), with renewal dates, fee history, a renewal calendar you can export to your calendar app, and a printable coverage summary per venue.</p>
+
+        <h3>Is "Pro" the same as a PRO?</h3>
+        <p>No. A PRO is a performing rights organization such as ASCAP or BMI. In this app, Pro is simply the name of the paid multi-venue plan.</p>
+
+        <h3>Where is my data stored?</h3>
+        <p>Only in this browser's local storage. There is no account, no server, and no analytics. Clearing your browser data, switching devices, or using Safari for a while without opening the app can erase it, so keep a backup file from the Backup tab. Your license key is also stored in this browser so Pro can be re-checked; on a shared computer, choose Deactivate when you finish. <button class="btn-link" type="button" id="btn-load-demo-from-faq">View sample data</button></p>
+
+        <h3>What is included in the Free plan?</h3>
+        <p>One venue with every feature: licenses, renewal calendar and .ics export, fee history and comparison, coverage summary printing, CSV export, and full backup and restore. Pro (<span data-cfg="price-monthly">$9</span>/month or <span data-cfg="price-annual">$59</span>/year) adds more venues in this browser, up to 200.</p>
+
+        <h3>How do I activate Pro?</h3>
+        <p>Buy through the Gumroad checkout in the Pro window, then paste the license key from your Gumroad receipt into the same window and select Verify license. The key is checked with Gumroad and Pro is remembered in this browser. While Pro is active the key is re-checked about once a week so a canceled subscription does not stay unlocked.</p>
+
+        <h3>What happens if I cancel?</h3>
+        <p>Pro stays active until the end of the period you paid for. After that your records stay in this browser and remain viewable and exportable, but you cannot add venues beyond the Free plan.</p>
+
+        <h3>Moving to a new computer?</h3>
+        <p>Restore your backup file on the new computer, then enter your license key again in the Pro window. The backup does not include the license key.</p>
+
+        <h3>Refunds and cancellation</h3>
+        <p>Subscriptions are billed by Gumroad and can be renewed or canceled at any time from your Gumroad receipt or library. If EncoreProof is not a fit, email us within <span data-cfg="refund-days">14</span> days of purchase for a full refund.</p>
+
+        <h3>Is this legal advice?</h3>
+        <p>No. EncoreProof is an organizational tracking record. It is not affiliated with ASCAP, BMI, SESAC, or GMR, it does not verify coverage with them, and it is not a substitute for the license terms themselves. Confirm fees and requirements directly with each organization.</p>
+
+        <h3>Which licenses appear on the coverage summary?</h3>
+        <p>Only licenses currently in force (Active or Expiring Soon). Expired, not started, renewal-to-confirm and pending licenses are listed by name as not in force so the sheet reflects the register honestly. It is self-reported from your own entries, not a document issued by any organization.</p>
+
+        <h3>What do the status labels mean?</h3>
+        <p>Active: renewal is more than <span data-cfg="expiring-days">60</span> days away. Expiring Soon: renewal is 0 to <span data-cfg="expiring-days">60</span> days away. Expired: the renewal date has passed. Renewal to confirm: the date passed on a license marked auto-renew, so confirm the renewal. Not Started: the coverage start date is still in the future. Pending: not yet issued, or no renewal date has been recorded.</p>
+
+        <h3>Can I still reach a person?</h3>
+        <p>Yes. Email <a href="#" id="link-support-help">support</a>. We usually reply within two business days.</p>
+        <div class="button-row mt-14">
+          <button class="btn btn-sm" type="button" id="btn-load-demo">Load sample data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Print-only copy of the Proof of Coverage sheet -->
+  <div id="print-root" aria-hidden="true"></div>
+</body>
+</html>
