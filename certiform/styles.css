@@ -566,3 +566,20 @@ table.wh-table tbody td.cont { color: #555; font-size: 6.4px; font-style: italic
 .review-banner[hidden] { display: none; }
 .payroll-no-field input { width: 84px; }
 .print-settings-note { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+
+/* ---------- Terms & Limitation of Liability modal ---------- */
+
+.terms-body { font-size: 13.5px; line-height: 1.55; color: var(--ink-2); }
+.terms-body .terms-lede { color: var(--muted); margin: 0 0 12px; }
+.terms-body h3 { font-size: 14px; margin: 16px 0 5px; color: var(--ink); }
+.terms-body p { margin: 0 0 8px; }
+.terms-body strong { color: var(--ink); }
+.terms-accept {
+  margin: 4px 0 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg);
+}
+.terms-accept .checkline { margin-bottom: 4px; }
+.pro-renewal-note { font-size: 12.5px; line-height: 1.5; color: var(--muted); margin: 4px 0 10px; }

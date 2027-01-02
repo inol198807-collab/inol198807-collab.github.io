@@ -6,6 +6,7 @@
   <title>EncoreProof | PRO Music License Tracker</title>
   <meta name="description" content="Track ASCAP, BMI, SESAC and GMR music licenses across every venue: renewal calendar, .ics reminders, fee-change history, and a printable one-page coverage summary. Local-only, no account.">
   <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.gumroad.com; object-src 'none'; base-uri 'none'; form-action 'self'">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%23111827'/%3E%3Cpath d='M7 13.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
   <script src="config.js" defer></script>
@@ -60,6 +61,12 @@
       <div class="app-banner-inner">
         <p><strong>Backup reminder.</strong> Your register lives only in this browser. Save a backup file so it survives cleared browser data or a new device.</p>
         <button class="btn btn-sm btn-primary" type="button" id="btn-reminder-backup">Download backup</button>
+      </div>
+    </div>
+    <div class="app-banner app-banner-neutral" id="terms-banner" hidden>
+      <div class="app-banner-inner">
+        <p><strong>Terms updated.</strong> Review and accept the current Terms &amp; Limitation of Liability (version 2027-01-02) to record your acceptance.</p>
+        <button class="btn btn-sm btn-primary" type="button" id="btn-terms-banner-open">Review terms</button>
       </div>
     </div>
     <div class="app-banner app-banner-danger" id="storage-error-banner" hidden>
@@ -191,12 +198,13 @@
       <nav class="footer-links" aria-label="Footer">
         <button class="btn-link" type="button" id="btn-help">Help &amp; FAQ</button>
         <button class="btn-link" type="button" id="btn-open-pro">Upgrade to Pro</button>
+        <button class="btn-link" type="button" id="btn-open-terms">Terms &amp; Limitation of Liability</button>
         <a href="#" id="link-support-footer">Support</a>
       </nav>
     </div>
     <div class="footer-fine">
       <p>EncoreProof is an independent tool and is not affiliated with, endorsed by, or connected to ASCAP, BMI, SESAC, or GMR. It is a tracking and recordkeeping aid, not legal advice. License fees and requirements vary; confirm them directly with each performing rights organization.</p>
-      <p>Your venue and license records stay in this browser. Subscriptions are billed by Gumroad and can be renewed or canceled there at any time. Refunds within <span id="refund-days">14</span> days: email <a href="#" id="link-support-inline">support</a>.</p>
+      <p>Your venue and license records stay in this browser. Subscriptions are billed by Gumroad (merchant of record) and can be renewed or canceled there at any time. We refund a payment — the first payment or a renewal — if you ask within <span id="refund-days">14</span> days of that payment: email <a href="#" id="link-support-inline">support</a>.</p>
     </div>
   </footer>
 
@@ -242,6 +250,13 @@
             <label for="venue-capacity">Capacity</label>
             <input id="venue-capacity" name="capacity" type="number" min="0" max="1000000" step="1" inputmode="numeric" placeholder="Seats / occupancy">
           </div>
+        </div>
+        <div class="terms-accept" id="venue-terms-wrap" hidden>
+          <label class="checkline" for="venue-terms">
+            <input type="checkbox" id="venue-terms" name="acceptTerms" autocomplete="off" aria-describedby="venue-form-error">
+            <span>I have read and accept the Terms &amp; Limitation of Liability (version 2027-01-02).</span>
+          </label>
+          <button class="btn-link" type="button" id="btn-venue-terms-link">Read the full terms</button>
         </div>
         <p class="form-error" id="venue-form-error" role="alert" hidden></p>
         <div class="modal-actions">
@@ -363,6 +378,8 @@
       <div id="pro-offer">
         <p class="modal-lead">The Free plan covers one venue with every feature included. Pro adds more venues in this browser (up to 200 in total).</p>
 
+        <p class="hint" id="pro-renewal-note">Subscriptions renew automatically at the price shown (<span data-cfg="price-monthly">$9</span>/month or <span data-cfg="price-annual">$59</span>/year) until you cancel — cancel any time in Gumroad. We refund a payment (the first payment or a renewal) if you ask within <span data-cfg="refund-days">14</span> days of that payment. By continuing you also accept the <button type="button" class="btn-link" id="btn-pro-terms-link">Terms &amp; Limitation of Liability</button> (also linked in the footer).</p>
+
         <div class="plan-grid">
           <div class="plan-card">
             <div class="plan-name">Monthly</div>
@@ -414,7 +431,7 @@
         <p>No. A PRO is a performing rights organization such as ASCAP or BMI. In this app, Pro is simply the name of the paid multi-venue plan.</p>
 
         <h3>Where is my data stored?</h3>
-        <p>Only in this browser's local storage. There is no account, no server, and no analytics. Clearing your browser data, switching devices, or using Safari for a while without opening the app can erase it, so keep a backup file from the Backup tab. Your license key is also stored in this browser so Pro can be re-checked; on a shared computer, choose Deactivate when you finish. <button class="btn-link" type="button" id="btn-load-demo-from-faq">View sample data</button></p>
+        <p>Only in this browser's local storage. There is no account and no application server, and EncoreProof runs no analytics or tracking; the static host that serves this page (for example GitHub Pages) may log standard request data such as your IP address. Clearing your browser data, switching devices, or using Safari for a while without opening the app can erase it, so keep a backup file from the Backup tab. Your license key is also stored in this browser so Pro can be re-checked; on a shared computer, choose Deactivate when you finish. <button class="btn-link" type="button" id="btn-load-demo-from-faq">View sample data</button></p>
 
         <h3>What is included in the Free plan?</h3>
         <p>One venue with every feature: licenses, renewal calendar and .ics export, fee history and comparison, coverage summary printing, CSV export, and full backup and restore. Pro (<span data-cfg="price-monthly">$9</span>/month or <span data-cfg="price-annual">$59</span>/year) adds more venues in this browser, up to 200.</p>
@@ -429,7 +446,13 @@
         <p>Restore your backup file on the new computer, then enter your license key again in the Pro window. The backup does not include the license key.</p>
 
         <h3>Refunds and cancellation</h3>
-        <p>Subscriptions are billed by Gumroad and can be renewed or canceled at any time from your Gumroad receipt or library. If EncoreProof is not a fit, email us within <span data-cfg="refund-days">14</span> days of purchase for a full refund.</p>
+        <p>Subscriptions renew automatically and are billed by Gumroad; you can cancel any time from your Gumroad receipt or library. We refund a payment — the first payment or a renewal — if you ask within <span data-cfg="refund-days">14</span> days of that payment: email us at the support address and we process it through Gumroad. This is the same <span data-cfg="refund-days">14</span>-day refund policy shown in the footer and in the Terms &amp; Limitation of Liability.</p>
+
+        <h3>Terms &amp; Limitation of Liability</h3>
+        <p>EncoreProof is provided “as is”, without warranties, and the seller's liability is limited to what you actually paid in the 12 months before a claim ($0 on the free plan). The full terms — warranty disclaimer, liability cap, refunds and privacy — are linked in the footer. <button class="btn-link" type="button" id="btn-help-terms-link">Read the Terms &amp; Limitation of Liability</button></p>
+
+        <h3>Do I need a license from every organization?</h3>
+        <p>Not necessarily. Some radio and TV reception in small establishments may be exempt under 17 U.S.C. §110(5); live music, DJs and other public performances generally are not. Whether a particular venue needs a license from ASCAP, BMI, SESAC or GMR depends on how music is used there — ask counsel or each organization. This app only records the licenses you enter; it does not decide what you need.</p>
 
         <h3>Is this legal advice?</h3>
         <p>No. EncoreProof is an organizational tracking record. It is not affiliated with ASCAP, BMI, SESAC, or GMR, it does not verify coverage with them, and it is not a substitute for the license terms themselves. Confirm fees and requirements directly with each organization.</p>
@@ -445,6 +468,41 @@
         <div class="button-row mt-14">
           <button class="btn btn-sm" type="button" id="btn-load-demo">Load sample data</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Terms & limitation of liability -->
+  <div class="modal-overlay" id="modal-terms" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="terms-modal-title">
+      <div class="modal-head">
+        <h2 id="terms-modal-title">Terms &amp; Limitation of Liability</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Close">×</button>
+      </div>
+      <div class="terms-body">
+        <p class="terms-lede">Plain-language terms. By adding your first venue and ticking the acceptance box you accept the terms below. The version you accepted and the time are recorded in this browser.</p>
+        <h3>1. What EncoreProof is — and is not</h3>
+        <p>EncoreProof is provided <strong>“as is” and “as available”</strong> as a local-storage tracking record and calendar reminder aid for music licenses. It is <strong>not</strong> a performing rights organization (such as ASCAP, BMI, SESAC or GMR), a lawyer, an accountant, or a licensing or compliance advisor, and nothing in it is legal or financial advice. License fees, coverage and requirements are set by each organization, not by this app. EncoreProof is not affiliated with, endorsed by, or connected to ASCAP, BMI, SESAC, or GMR. The licence is for one person, non-transferable, for use on your own browsers: do not resell it or share licence keys.</p>
+        <h3>2. No coverage or compliance determination</h3>
+        <p>Status labels, totals, fee-change flags, renewal dates and the Proof of Coverage sheet are calculated only from what you enter. They are not a determination that a venue is licensed or covered, and they do not verify anything with any performing rights organization. The Proof of Coverage sheet is a self-reported record prepared from your own register, not a certificate issued by any organization. Verify all licenses, fees and requirements directly with each organization and read the license terms themselves.</p>
+        <h3>3. Warranty disclaimer</h3>
+        <p><strong>TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, ENCOREPROOF IS PROVIDED “AS IS” AND “AS AVAILABLE” WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, AND THE SELLER DISCLAIMS ALL IMPLIED WARRANTIES, INCLUDING MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE.</strong> Without limiting that sentence: no warranty is made that EncoreProof is fit for a licensing, legal or insurance requirement, that its status labels, fee comparisons or reminders are correct for your situation, or that its output is accurate or complete. Some jurisdictions do not allow the exclusion of implied warranties, so part of this section may not apply to you.</p>
+        <h3>4. Limitation of liability</h3>
+        <p><strong>To the maximum extent permitted by applicable law, the seller is not liable for any indirect, incidental, special, consequential, exemplary or punitive damages, or for missed renewal dates, fines, penalties, enforcement actions, license lapses, overpayments, or lost or corrupted data. The seller's maximum aggregate liability for any claim relating to EncoreProof is limited to the amount you actually paid for EncoreProof in the 12 months before the claim, excluding amounts refunded (which is $0 for free use).</strong> Nothing in these terms limits liability for fraud, gross negligence, willful misconduct, or any liability that cannot be limited by law.</p>
+        <h3>5. Your responsibilities</h3>
+        <p>Your venue and license records are stored only in your browser on your device; there is no server, account, or synced copy. You are responsible for exporting JSON backups and keeping them safe, and for keeping any records you are required to keep. You are responsible for confirming every license, fee, renewal date and requirement directly with the performing rights organization, and for acting before any renewal date or deadline.</p>
+        <h3>6. Refunds</h3>
+        <p>Gumroad processes the sale as merchant of record. We refund a payment — the first payment or a renewal — if you ask within <span data-cfg="refund-days">14</span> days of that payment. Email <a id="link-support-terms" href="#">support</a> with your request, and we process it through Gumroad. A refund ends Pro access and cancels future renewals. This is the same <span data-cfg="refund-days">14</span>-day refund policy shown in the Help tab and in the purchase dialog.</p>
+        <h3>7. Privacy</h3>
+        <p>EncoreProof runs no application server, no analytics and no tracking. Your records stay in this browser. The static host that serves this page (for example GitHub Pages) may log standard request data such as your IP address. License verification sends your license key and normal connection data to Gumroad (api.gumroad.com); the key is stored in this browser so it can be rechecked about once a week, and the purchase email that Gumroad returns is not stored. Support email you send us is used only to answer you.</p>
+        <h3>8. Acceptance, severability and consumer rights</h3>
+        <p>By adding your first venue and ticking the acceptance box, or by pressing “I accept” in this window, you accept these terms. If any part of these terms is unenforceable, the rest stays in effect. These terms do not limit or exclude any rights or remedies you have under consumer protection laws that cannot be waived. This text is written for transparency and is not legal advice — if you need advice about these terms, consult your own counsel.</p>
+        <p class="hint">Last updated: 2027-01-02.</p>
+      </div>
+      <div class="modal-actions">
+        <span class="spacer"></span>
+        <button class="btn btn-primary" type="button" id="btn-terms-accept">I accept the Terms &amp; Limitation of Liability</button>
+        <button class="btn" type="button" data-close-modal>Close</button>
       </div>
     </div>
   </div>

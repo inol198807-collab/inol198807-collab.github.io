@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>TrustTab | IOLTA Trust Ledger &amp; Three-Way Reconciliation</title>
-  <meta name="description" content="Client trust ledger and monthly three-way reconciliation for solo and small US law firms. Integer-cent math, Rule 1.15 negative-balance protection, void-only audit trail, period locking and print-ready reconciliation reports. Local-only, no account.">
+  <meta name="description" content="Client trust ledger and monthly three-way reconciliation for solo and small US law firms. Integer-cent math, blocks disbursements above the recorded client balance, void-only audit trail, period locking and print-ready reconciliation reports. Local-only, no account.">
   <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.gumroad.com; object-src 'none'; base-uri 'none'; form-action 'self'">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='5' fill='%2316304e'/%3E%3Cpath d='M6.5 9.5h13M13 9.5v9M9.5 18.5h7' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
   <script src="config.js" defer></script>
@@ -60,6 +61,12 @@
       <div class="app-banner-inner">
         <p><strong>Backup reminder.</strong> Your trust ledger lives only in this browser. Save a backup file so it survives cleared browser data, a new computer, or a browser that discards site storage.</p>
         <button class="btn btn-sm btn-primary" type="button" id="btn-reminder-backup">Download backup</button>
+      </div>
+    </div>
+    <div class="app-banner app-banner-neutral" id="terms-banner" hidden>
+      <div class="app-banner-inner">
+        <p><strong>Terms updated.</strong> Review and accept the current Terms &amp; Limitation of Liability (version 2027-01-02) to record your acceptance.</p>
+        <button class="btn btn-sm btn-primary" type="button" id="btn-terms-banner-open">Review terms</button>
       </div>
     </div>
     <div class="app-banner app-banner-danger" id="storage-error-banner" hidden>
@@ -155,7 +162,7 @@
 
         <div class="card">
           <h2 class="card-title">Where your data lives</h2>
-          <p class="card-text">Your firm, client, matter and transaction records are never uploaded anywhere; they stay in this browser's local storage on this device. There is no account and no server. If you activate Pro, your license key is sent to Gumroad for verification. On a shared computer, clear your browser data or delete the ledger below when you finish. Backups and the raw recovery file can contain your Pro license key — keep them private and do not email them unless necessary.</p>
+          <p class="card-text">Your firm, client, matter and transaction records are never uploaded anywhere; they stay in this browser's local storage on this device. There is no account and no server. If you activate Pro, your license key is sent to Gumroad for verification. On a shared computer, clear your browser data or delete the ledger below when you finish. A JSON backup does not include your Pro license key (verify it again after restoring); the raw recovery file, offered only when saved data cannot be read, can contain it — keep that file private and do not email it unless necessary.</p>
           <p class="storage-usage" id="storage-usage"></p>
         </div>
 
@@ -202,7 +209,7 @@
         <details>
           <summary>What happens if a bank fee overdraws a client ledger?</summary>
           <p>Bank fees belong to the firm, not the client. Record the fee on the matter the bank charged it to; if it takes the ledger below $0.00 the ledger shows <strong>DEFICIT — REPLENISH FROM OPERATING</strong>. Deposit firm funds from the operating account to cure the deficit promptly; do not leave the shortfall in trust or cover it with another client's money. A returned deposit (NSF) works the same way: the bank's reversal may be recorded even when it creates a deficit, and the deficit must be replenished from operating.</p>
-          <p>TrustTab has no separate firm-funds ledger; the replenishment deposit is recorded on the client's ledger with a memo.</p>
+          <p>TrustTab has no separate firm-funds ledger; the replenishment deposit is recorded on the client's ledger with a memo. Some jurisdictions require firm money held in trust (for example to cover bank charges) to be kept in a separate firm-funds ledger and never allow a client ledger to go negative — check your state's rule before recording bank fees on a client matter. If your rule requires a separate firm-funds ledger, do not record bank fees here.</p>
         </details>
         <details>
           <summary>How do I fix a mistake?</summary>
@@ -214,11 +221,11 @@
         </details>
         <details>
           <summary>What is the Free plan, and what does Pro include?</summary>
-          <p>The Free plan includes the full three-way reconciliation calculator, up to <span data-cfg="free-ledgers">3</span> active client ledgers and <span data-cfg="free-recons">1</span> saved reconciliation month (your first saved month; later months can still be calculated and printed, just not saved). Pro ($<span data-cfg="price-monthly">9</span>/month or $<span data-cfg="price-annual">69</span>/year) adds unlimited active client ledgers, period locking, unlimited reconciliation history and audit log CSV export. Existing records always stay viewable and printable, even if you return to the Free plan. One browser is one bookkeeper: a ledger does not track which person made an entry, so do not share one browser profile between staff.</p>
+          <p>The Free plan includes the full three-way reconciliation calculator, up to <span data-cfg="free-ledgers">3</span> active client ledgers and <span data-cfg="free-recons">1</span> saved reconciliation month (your first saved month; later months can still be calculated and printed, just not saved). Pro ($<span data-cfg="price-monthly">9</span>/month or $<span data-cfg="price-annual">69</span>/year) raises the limits to up to 1,000 client matters in total, up to 240 saved reconciliation months, and adds period locking and audit log CSV export. Existing records always stay viewable and printable, even if you return to the Free plan. One browser is one bookkeeper: a ledger does not track which person made an entry, so do not share one browser profile between staff.</p>
         </details>
         <details>
           <summary>Where is my data stored? What about a new computer?</summary>
-          <p>Everything is stored in this browser's local storage on this device; nothing is uploaded. Clearing browser data, using a different browser or computer, or a browser that discards storage for sites you have not visited in a while will lose it. Download a JSON backup regularly. On a new computer, select <strong>Start my ledger</strong> first, then restore the backup file from the Backup tab. Your license key is not included in the backup; verify it again on the new computer.</p>
+          <p>Everything is stored in this browser's local storage on this device; nothing is uploaded. Clearing browser data, using a different browser or computer, or a browser that discards storage for sites you have not visited in a while will lose it. Download a JSON backup regularly. On a new computer, select <strong>Start my ledger</strong> first, then restore the backup file from the Backup tab. Your license key is not included in the JSON backup; verify it again on the new computer. The raw recovery file (offered only when saved data cannot be read) can contain the key — keep it private.</p>
         </details>
         <details>
           <summary>Is TrustTab legal advice?</summary>
@@ -226,11 +233,11 @@
         </details>
         <details>
           <summary>Terms, privacy &amp; refunds</summary>
-          <p>TrustTab is licensed for one person's use on their own browser; no account is created and no data is uploaded by TrustTab. Payment and license-key verification are handled by Gumroad. Refunds within <span data-cfg="refund-days">14</span> days of purchase: contact support. The software is provided as-is without warranties of any kind, and the firm remains responsible for its own trust-accounting compliance and record retention (many jurisdictions require keeping trust records for several years after the matter ends — keep backups). TrustTab is not legal advice, accounting advice, or bar certification.</p>
+          <p>TrustTab is provided “as is”, without warranties, and the seller's liability is limited to what you actually paid in the 12 months before a claim ($0 on the free plan). Refunds: we refund a payment — the first payment or a renewal — if you ask within <span data-cfg="refund-days">14</span> days of that payment. The firm remains responsible for its own trust-accounting compliance and record retention (many jurisdictions require keeping trust records for several years after the matter ends — keep backups). TrustTab is not legal advice, accounting advice, or bar certification. <button class="link-btn" type="button" id="btn-help-terms-link">Read the Terms &amp; Limitation of Liability</button></p>
         </details>
         <details>
           <summary>Support</summary>
-          <p>Questions, bug reports or refund requests (within <span data-cfg="refund-days">14</span> days of purchase): <a id="link-support-help" href="#">support</a></p>
+          <p>Questions, bug reports or refund requests — full refund of any payment, first or renewal, if you ask within <span data-cfg="refund-days">14</span> days of that payment: <a id="link-support-help" href="#">support</a></p>
         </details>
       </div>
     </section>
@@ -240,6 +247,7 @@
     <div class="footer-inner">
       <p class="disclaimer">TrustTab is a bookkeeping and reconciliation utility, not legal advice, accounting advice, or bar certification. Always verify your jurisdiction's specific IOLTA / Rule 1.15 requirements.</p>
       <p class="footer-meta">No account, no server: your ledger stays in this browser. Support: <a id="link-support-footer" href="#">support</a></p>
+      <p class="footer-meta"><button class="link-btn" type="button" id="btn-open-terms">Terms &amp; Limitation of Liability</button></p>
     </div>
   </footer>
 
@@ -280,7 +288,14 @@
             <input type="date" id="matter-opened" autocomplete="off">
           </div>
         </div>
-        <p class="form-error" id="matter-form-error" hidden></p>
+        <div class="terms-accept" id="matter-terms-wrap" hidden>
+          <label class="checkline" for="matter-terms">
+            <input type="checkbox" id="matter-terms" autocomplete="off" aria-describedby="matter-form-error">
+            <span>I have read and accept the Terms &amp; Limitation of Liability (version 2027-01-02).</span>
+          </label>
+          <button class="link-btn" type="button" id="btn-matter-terms-link">Read the full terms</button>
+        </div>
+        <p class="form-error" id="matter-form-error" role="alert" hidden></p>
         <div class="modal-actions">
           <button class="btn" type="button" data-close-modal>Cancel</button>
           <button class="btn btn-primary" type="submit" id="matter-save">Save matter</button>
@@ -528,13 +543,15 @@
             <h3>Pro &mdash; $<span data-cfg="price-monthly">9</span>/month or $<span data-cfg="price-annual">69</span>/year</h3>
             <ul>
               <li>Everything in Free</li>
-              <li>Unlimited active client ledgers</li>
+              <li>Up to 1,000 client matters in total</li>
               <li>Period locking with audited unlock</li>
-              <li>Unlimited reconciliation history</li>
+              <li>Up to 240 saved reconciliation months</li>
               <li>Audit log CSV export</li>
             </ul>
           </div>
         </div>
+
+        <p class="pro-renewal-note" id="pro-renewal-note">Subscriptions renew automatically at the price shown ($<span data-cfg="price-monthly">9</span>/month or $<span data-cfg="price-annual">69</span>/year) until you cancel — cancel any time in Gumroad. We refund a payment (the first payment or a renewal) if you ask within <span data-cfg="refund-days">14</span> days of that payment. By continuing you also accept the <button type="button" class="link-btn" id="btn-pro-terms-link">Terms &amp; Limitation of Liability</button> (also linked in the footer).</p>
 
         <div class="plan-grid">
           <div class="plan-card">
@@ -560,6 +577,40 @@
         </form>
         <p class="form-message" id="pro-message" hidden></p>
         <p class="pro-support">Billed by Gumroad. Questions or refunds within <span data-cfg="refund-days">14</span> days: <a id="link-support-pro" href="#">support</a></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Terms & limitation of liability -->
+  <div class="modal-overlay" id="modal-terms" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="terms-modal-title">
+      <div class="modal-head">
+        <h2 id="terms-modal-title">Terms &amp; Limitation of Liability</h2>
+        <button class="modal-close" type="button" data-close-modal aria-label="Close">&times;</button>
+      </div>
+      <div class="terms-body">
+        <p class="terms-lede">Plain-language terms. By adding your first matter and ticking the acceptance box, or by pressing “I accept” in this window, you accept the terms below. The version you accepted and the time are recorded in this browser.</p>
+        <h3>1. What TrustTab is — and is not</h3>
+        <p>TrustTab is provided <strong>“as is” and “as available”</strong> as a local-storage bookkeeping and reconciliation utility for client trust (IOLTA) ledgers. It is <strong>not</strong> a law firm, a lawyer, an accountant, a bar association, or a compliance advisor, and nothing in it is legal, accounting, or tax advice. It is not certified, approved, or endorsed by any bar or regulator. Rules differ by jurisdiction and change over time. The licence is for one person, non-transferable, for use on your own browsers: do not resell it or share licence keys.</p>
+        <h3>2. No compliance determination</h3>
+        <p>Balances, the three-way reconciliation, negative-balance blocks, period locks and printed reports are calculated only from what you enter. A reconciled or locked month is not a determination that your trust account complies with Rule 1.15, IOLTA rules or any other requirement, and it does not replace review by a lawyer, accountant, bar auditor or your bank. Verify your jurisdiction's specific IOLTA / Rule 1.15 requirements and the rules of your state bar.</p>
+        <h3>3. Warranty disclaimer</h3>
+        <p><strong>TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, TRUSTTAB IS PROVIDED “AS IS” AND “AS AVAILABLE” WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, AND THE SELLER DISCLAIMS ALL IMPLIED WARRANTIES, INCLUDING MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE.</strong> Without limiting that sentence: no warranty is made that TrustTab is fit for a bar audit, court order or disciplinary requirement, that its calculations, checklists or printed reports are correct for your jurisdiction, or that its output is accurate or complete. Some jurisdictions do not allow the exclusion of implied warranties, so part of this section may not apply to you.</p>
+        <h3>4. Limitation of liability</h3>
+        <p><strong>To the maximum extent permitted by applicable law, the seller is not liable for any indirect, incidental, special, consequential, exemplary or punitive damages, or for missed deadlines, fines, penalties, disciplinary actions, bar complaints, audit findings, or lost or corrupted data. The seller's maximum aggregate liability for any claim relating to TrustTab is limited to the amount you actually paid for TrustTab in the 12 months before the claim, excluding amounts refunded (which is $0 for free use).</strong> Nothing in these terms limits liability for fraud, gross negligence, willful misconduct, or any liability that cannot be limited by law.</p>
+        <h3>5. Your responsibilities</h3>
+        <p>Your firm, client, matter and transaction records are stored only in your browser on your device; there is no server, account, or synced copy. You are responsible for exporting JSON backups and keeping them safe, for keeping any records your jurisdiction requires you to keep (the ABA Model Rule suggests keeping trust records for 5 years after the representation ends, and many states require longer — check your state's rule), and for every entry you post. One browser is one bookkeeper: the ledger does not track which person made an entry.</p>
+        <h3>6. Refunds</h3>
+        <p>Gumroad processes the sale as merchant of record. We refund a payment — the first payment or a renewal — if you ask within <span data-cfg="refund-days">14</span> days of that payment. Email <a id="link-support-terms" href="#">support</a> with your request, and we process it through Gumroad. A refund ends Pro access and cancels future renewals. This is the same <span data-cfg="refund-days">14</span>-day refund policy shown in the Help tab and in the purchase dialog.</p>
+        <h3>7. Privacy</h3>
+        <p>TrustTab runs no application server, no analytics and no tracking. Your records stay in this browser. The static host that serves this page (for example GitHub Pages) may log standard request data such as your IP address. License verification sends your license key and normal connection data to Gumroad (api.gumroad.com); the key is stored in this browser so it can be rechecked about once a week, and the purchase email that Gumroad returns is not stored. A JSON backup does not include the license key; the raw recovery file (offered only when saved data cannot be read) can contain it — keep it private. Support email you send us is used only to answer you.</p>
+        <h3>8. Acceptance, severability and consumer rights</h3>
+        <p>By adding your first matter and ticking the acceptance box, or by pressing “I accept” in this window, you accept these terms. If any part of these terms is unenforceable, the rest stays in effect. These terms do not limit or exclude any rights or remedies you have under consumer protection laws that cannot be waived. This text is written for transparency and is not legal advice — if you need advice about these terms, consult your own counsel.</p>
+        <p class="hint">Last updated: 2027-01-02.</p>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" type="button" id="btn-terms-accept">I accept the Terms &amp; Limitation of Liability</button>
+        <button class="btn" type="button" data-close-modal>Close</button>
       </div>
     </div>
   </div>

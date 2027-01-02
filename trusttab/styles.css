@@ -484,3 +484,24 @@ table.data-table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
 #print-region thead { display: table-header-group; }
 #print-region tfoot { display: table-row-group; }
 #print-region tr.is-deficit td { font-weight: 700; }
+
+/* ---------- Terms & Limitation of Liability modal ---------- */
+
+.terms-body { font-size: 0.9rem; line-height: 1.55; color: var(--ink-2); }
+.terms-body .terms-lede { color: var(--ink-3); margin: 0 0 12px; }
+.terms-body h3 { font-size: 0.95rem; margin: 16px 0 5px; color: var(--ink); }
+.terms-body p { margin: 0 0 8px; }
+.terms-body strong { color: var(--ink); }
+.terms-accept {
+  margin: 4px 0 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg-soft);
+}
+.terms-accept .checkline { margin-bottom: 4px; font-size: 0.86rem; }
+.terms-accept .link-btn { font-size: 0.82rem; }
+.pro-renewal-note { font-size: 0.82rem; line-height: 1.5; color: var(--ink-3); margin: 2px 0 10px; }
+
+/* Terms modal: the "I accept" button sits at the left of the Close button */
+.modal-actions #btn-terms-accept { margin-right: auto; }

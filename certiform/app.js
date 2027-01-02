@@ -45,6 +45,10 @@
   var MAX_HOURS_HUNDREDTHS = 2400;          // 24.00 hours in one day
   var DAY_MS = 86400000;
 
+  // Version of the Terms & Limitation of Liability text shown in index.html (#modal-terms).
+  // Recorded with the acceptance time when a user ticks the box on their first project.
+  var TERMS_VERSION = "2027-01-02";
+
   var DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]; // default labels for a Mon-Sun workweek
   var WEEKDAY_LETTERS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   var PLAN_TYPES = ["funded", "unfunded", "cash"];
@@ -384,7 +388,13 @@
   /** Quote a CSV cell and neutralize spreadsheet formula injection. */
   function csvCell(value) {
     var s = value === null || value === undefined ? "" : String(value);
-    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    // Neutralize spreadsheet formulas: a leading = + - @ TAB CR (after optional whitespace or
+    // control characters), full-width forms, or a ';' fragment that starts with one of them.
+    var bad = /^[\s\u0000-\u001f]*[=+\-@\t\r\uFF1D\uFF0B\uFF0D\uFF20]/.test(s);
+    if (!bad && s.indexOf(";") >= 0) {
+      s.split(";").forEach(function (part) { if (/^[\s\u0000-\u001f"']*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]/.test(part)) bad = true; });
+    }
+    if (bad) s = "'" + s;
     if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
     return s;
   }
@@ -396,9 +406,14 @@
   /** Undo the formula-injection prefix added by csvCell when reading a CSV cell back. */
   function csvUnlabel(s) {
     var v = String(s === null || s === undefined ? "" : s).trim();
-    if (v.length > 1 && v.charAt(0) === "'" && /[=+\-@\t\r]/.test(v.charAt(1))) v = v.slice(1);
+    if (v.length > 1 && v.charAt(0) === "'") {
+      var rest = v.slice(1);
+      // Remove the apostrophe only when csvCell() itself would have added it (a real leading apostrophe is kept).
+      if (csvCell(rest) !== rest) v = rest;
+    }
     return v.trim();
   }
+
 
   function parseCSV(text) {
     var rows = [];
@@ -469,7 +484,8 @@
   function emptyState() {
     return {
       app: APP_TAG, schemaVersion: SCHEMA_VERSION, revision: 0, updatedAt: "",
-      business: emptyBusiness(), projects: [], workers: [], weeks: [], pro: emptyPro()
+      business: emptyBusiness(), projects: [], workers: [], weeks: [], pro: emptyPro(),
+      terms: { acceptedAt: "", version: "" }
     };
   }
 
@@ -702,7 +718,16 @@
       if (!pro.unlocked) { pro.key = ""; pro.verifiedAt = ""; pro.lastCheckedAt = ""; }
     }
 
-    return { ok: true, data: { business: business, projects: projects, workers: workers, weeks: weeks, pro: pro } };
+    // ---- terms acceptance record (optional for older saved files / backups) ----
+    // A damaged or unexpected terms value is never a reason to lock the user out of their payroll file:
+    // it is normalized to an empty record (which simply means "not accepted") and the payroll data still opens.
+    var terms = { acceptedAt: "", version: "" };
+    if (isPlainObject(raw.terms)) {
+      if (typeof raw.terms.acceptedAt === "string" && raw.terms.acceptedAt.length <= 40) terms.acceptedAt = raw.terms.acceptedAt;
+      if (typeof raw.terms.version === "string" && raw.terms.version.length <= 20) terms.version = raw.terms.version;
+    }
+
+    return { ok: true, data: { business: business, projects: projects, workers: workers, weeks: weeks, pro: pro, terms: terms } };
   }
 
   /** Validate a stored wrapper (what localStorage holds). */
@@ -1788,13 +1813,15 @@
 
   function updateSupportLinks() {
     var mail = CFG.supportEmail || "";
-    ["#link-support-help", "#link-support-footer"].forEach(function (sel) {
+    ["#link-support-help", "#link-support-footer", "#link-support-terms"].forEach(function (sel) {
       var a = $(sel);
       if (!a) return;
       if (mail) { a.href = "mailto:" + mail; a.textContent = mail; }
       else { a.href = "#"; a.textContent = "support email not configured"; }
     });
     $$("[data-cfg='refund-days']").forEach(function (el) { el.textContent = String(CFG.refundDays); });
+    $$("[data-cfg='price-monthly']").forEach(function (el) { el.textContent = String(Number(CFG.priceMonthlyUsd) || 0); });
+    $$("[data-cfg='price-annual']").forEach(function (el) { el.textContent = String(Number(CFG.priceAnnualUsd) || 0); });
   }
 
   function updateChrome() {
@@ -1805,6 +1832,10 @@
     $("#demo-banner").hidden = !ui.isDemo;
     $("#conflict-banner").hidden = !ui.conflict;
     if (ui.saveFailed) showSaveBanner(); else hideSaveBanner();
+    var termsBanner = $("#terms-banner");
+    if (termsBanner) termsBanner.hidden = !(!ui.isDemo && !ui.corrupt && !termsAccepted() && (state.projects.length > 0 || state.workers.length > 0 || state.weeks.length > 0 || (state.business && state.business.name)));
+    var acceptBtn = $("#btn-terms-accept");
+    if (acceptBtn) { acceptBtn.hidden = termsAccepted(); acceptBtn.style.display = termsAccepted() ? "none" : ""; }
     var cp = $("#corrupt-panel");
     if (ui.corrupt) {
       cp.hidden = false;
@@ -2816,10 +2847,29 @@
     toast("Business details saved.", "ok");
   }
 
+  /* ---- Terms acceptance ---- */
+
+  function termsAccepted() {
+    return !!(state && state.terms && state.terms.acceptedAt);
+  }
+
+  function acceptTerms() {
+    if (!termsAccepted()) {
+      state.terms = { acceptedAt: new Date().toISOString(), version: TERMS_VERSION };
+    }
+  }
+
+  function syncTermsCheckbox(editingOrDemo) {
+    var wrap = $("#project-terms-wrap");
+    if (wrap) wrap.hidden = termsAccepted() || !!editingOrDemo;
+    var box = $("#project-terms");
+    if (box) box.checked = false;
+  }
+
   function openProjectModal(projectId) {
     var editing = projectId ? findProject(state, projectId) : null;
     if (!editing && !proActive() && state.projects.length >= CFG.freeProjectLimit) {
-      openProModal("Free plan includes " + CFG.freeProjectLimit + " project. CertiForm Pro ($" + CFG.priceMonthlyUsd + "/month or $" + CFG.priceAnnualUsd + "/year) adds unlimited projects, workers and saved payroll weeks, plus CSV import and bulk copy.");
+      openProModal("Free plan includes " + CFG.freeProjectLimit + " project. CertiForm Pro ($" + CFG.priceMonthlyUsd + "/month or $" + CFG.priceAnnualUsd + "/year) raises the limits to up to " + MAX_PROJECTS + " projects, " + MAX_WORKERS + " workers and " + MAX_WEEKS + " saved payroll weeks, plus CSV import and bulk copy.");
       return;
     }
     if (!editing && state.projects.length >= MAX_PROJECTS) { toast("Technical limit reached: " + MAX_PROJECTS + " projects.", "error"); return; }
@@ -2833,6 +2883,7 @@
     $("#project-prime").value = editing ? editing.primeContractor : "";
     $("#project-is-prime").checked = editing ? editing.isPrime : false;
     $("#project-save").textContent = editing ? "Save project" : "Save project";
+    syncTermsCheckbox(!!editing || ui.isDemo);
     openModal("#modal-project");
     $("#project-name").focus();
   }
@@ -2844,6 +2895,15 @@
     var editing = ui.editProjectId ? findProject(state, ui.editProjectId) : null;
     var dup = state.projects.some(function (p) { return p.id !== (editing ? editing.id : "") && p.name.toLowerCase() === name.toLowerCase(); });
     if (dup) { showFormError("#project-form-error", "A project with that name already exists."); return; }
+    if (!editing && !ui.isDemo && !termsAccepted()) {
+      var termsBox = $("#project-terms");
+      if (!termsBox || !termsBox.checked) {
+        showFormError("#project-form-error", "Read and accept the Terms & Limitation of Liability to add your first project.");
+        if (termsBox) termsBox.focus();
+        return;
+      }
+      acceptTerms();
+    }
     var vals = {
       name: name,
       projectNo: cleanText($("#project-no").value, 50),
@@ -2984,7 +3044,7 @@
   function openWorkerModal(workerId) {
     var editing = workerId ? findWorker(state, workerId) : null;
     if (!editing && !proActive() && state.workers.length >= CFG.freeWorkerLimit) {
-      openProModal("Free plan includes up to " + CFG.freeWorkerLimit + " workers. CertiForm Pro ($" + CFG.priceMonthlyUsd + "/month or $" + CFG.priceAnnualUsd + "/year) adds unlimited workers, projects and saved payroll weeks, plus CSV import and bulk copy.");
+      openProModal("Free plan includes up to " + CFG.freeWorkerLimit + " workers. CertiForm Pro ($" + CFG.priceMonthlyUsd + "/month or $" + CFG.priceAnnualUsd + "/year) raises the limits to up to " + MAX_WORKERS + " workers, " + MAX_PROJECTS + " projects and " + MAX_WEEKS + " saved payroll weeks, plus CSV import and bulk copy.");
       return;
     }
     if (!editing && state.workers.length >= MAX_WORKERS) { toast("Technical limit reached: " + MAX_WORKERS + " workers.", "error"); return; }
@@ -3339,7 +3399,7 @@
   }
 
   function openProModal(contextMsg) {
-    var def = "Free includes " + CFG.freeProjectLimit + " project, " + CFG.freeWorkerLimit + " workers and " + CFG.freeWeekLimit + " saved payroll weeks. Pro removes the limits and adds CSV import and bulk copy from any saved week.";
+    var def = "Free includes " + CFG.freeProjectLimit + " project, " + CFG.freeWorkerLimit + " workers and " + CFG.freeWeekLimit + " saved payroll weeks. Pro raises the limits to up to " + MAX_PROJECTS + " projects, " + MAX_WORKERS + " workers and " + MAX_WEEKS + " saved payroll weeks, and adds CSV import and bulk copy from any saved week.";
     $("#pro-context").textContent = contextMsg || def;
     updateProUi();
     openModal("#modal-pro");
@@ -3350,10 +3410,71 @@
     render();
   }
 
+  /** True when a Gumroad timestamp is in the past (an ended / cancelled / failed membership that has taken effect). */
+  function isPastTimestamp(value) {
+    if (typeof value !== "string" || value === "") return false;
+    var t = Date.parse(value);
+    return isFinite(t) && t <= Date.now();
+  }
+
+  /** True when Gumroad reports the purchase as inactive: refund, chargeback, lost dispute, or an ended/cancelled/failed membership. */
   function licenseIsInactive(p) {
     if (!p) return false;
-    return p.refunded === true || p.chargebacked === true || p.disputed === true ||
-      !!(p.subscription_ended_at || p.subscription_failed_at || p.subscription_ended === true);
+    if (p.refunded === true || p.chargebacked === true) return true;
+    if (p.disputed === true && p.dispute_won !== true) return true;
+    if (p.subscription_ended === true) return true;
+    return isPastTimestamp(p.subscription_ended_at) || isPastTimestamp(p.subscription_cancelled_at) || isPastTimestamp(p.subscription_failed_at);
+  }
+
+  var RECHECK_DAYS = 7;
+  var OFFLINE_GRACE_DAYS = 14;
+
+  function daysSinceDate(iso, nowMs) {
+    var t = Date.parse(iso || "");
+    if (!isFinite(t)) return Infinity;
+    return (nowMs - t) / DAY_MS;
+  }
+
+  /**
+   * POST to Gumroad's license verify API and classify the answer:
+   *   { ok:true }                                              valid for this product
+   *   { ok:false, kind:"transient", message }                  network error, 429 or 5xx
+   *   { ok:false, kind:"inactive", message }                   refunded, disputed, ended, wrong product, no purchase
+   *   { ok:false, kind:"rejected", message }                   Gumroad explicitly refused the key
+   */
+  function gumroadVerify(key) {
+    var body = "product_id=" + encodeURIComponent(CFG.productId) + "&license_key=" + encodeURIComponent(key) + "&increment_uses_count=false";
+    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) { /* ignore */ } }, 15000) : null;
+    var opts = { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: body };
+    if (ctrl) opts.signal = ctrl.signal;
+    function clearTimer() { if (timer) { clearTimeout(timer); timer = null; } }
+    return fetch(CFG.gumroadVerifyUrl, opts)
+      .then(function (res) {
+        return res.json().then(function (json) { return { status: res.status, json: json }; }, function () { return { status: res.status, json: null }; });
+      })
+      .then(function (r) {
+        clearTimer();
+        var j = r.json || null;
+        if (j && j.success === true) {
+          var p = j.purchase;
+          if (!p || typeof p !== "object") return { ok: false, kind: "inactive", message: "Gumroad did not return purchase details for this license key, so Pro was not unlocked." };
+          if (p.product_id !== CFG.productId) return { ok: false, kind: "inactive", message: "This license key belongs to a different product, so it cannot unlock CertiForm." };
+          if (licenseIsInactive(p)) return { ok: false, kind: "inactive", message: "This license is no longer active (refunded, charged back, disputed, or the subscription has ended or failed)." };
+          return { ok: true, message: "License verified." };
+        }
+        // Only an explicit Gumroad answer counts as a rejection: HTTP 200 or 404 with a JSON body saying success:false.
+        // Anything else (429, 5xx, 403, 408, 400, an HTML page, a proxy error) is treated as a temporary failure
+        // so a paying customer's Pro and key are never wiped by a bad response.
+        if ((r.status === 200 || r.status === 404) && j && j.success === false) {
+          return { ok: false, kind: "rejected", message: j.message ? String(j.message).slice(0, 220) : "That license key is not valid for this product." };
+        }
+        return { ok: false, kind: "transient", message: "Gumroad returned an unexpected response. Your key may be fine. Try again in a few minutes." };
+      })
+      .catch(function () {
+        clearTimer();
+        return { ok: false, kind: "transient", message: "Could not reach Gumroad to verify the license. Check your connection and try again." };
+      });
   }
 
   function verifyLicense() {
@@ -3368,71 +3489,58 @@
     var btn = $("#btn-verify-license");
     btn.disabled = true;
     showProMessage("Verifying license with Gumroad…", "");
-    var body = "product_id=" + encodeURIComponent(CFG.productId) + "&license_key=" + encodeURIComponent(key) + "&increment_uses_count=false";
-    fetch(CFG.gumroadVerifyUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: body
-    }).then(function (res) {
-      return res.json().then(function (json) { return { status: res.status, json: json }; });
-    }).then(function (r) {
+    gumroadVerify(key).then(function (r) {
       btn.disabled = false;
-      var j = r.json || {};
-      if (j.success === true) {
-        var p = j.purchase || {};
-        if (licenseIsInactive(p)) {
-          showProMessage("This license is no longer active (refunded, charged back, disputed, or the subscription has ended or failed).", "error");
-          return;
-        }
+      if (r.ok) {
         state.pro = { unlocked: true, key: key, verifiedAt: new Date().toISOString(), lastCheckedAt: new Date().toISOString() };
         persist();
         refreshAfterProChange();
         updateProUi();
         showProMessage("Pro is active on this browser. Thank you!", "ok");
       } else {
-        // A definitive "not valid" answer: if this browser held a previously valid key, re-check it in the background.
-        showProMessage(j.message ? String(j.message).slice(0, 220) : "That license key is not valid for this product.", "error");
+        showProMessage(r.message, "error");
       }
-    }).catch(function () {
-      btn.disabled = false;
-      showProMessage("Could not reach Gumroad to verify the license. Check your connection and try again.", "error");
     });
   }
 
-  /** Background re-check of a previously verified license (at most every 7 days, when productId is configured). */
+  function turnOffPro(message) {
+    state.pro = emptyPro();
+    persist();
+    updateChrome(); render();
+    if (ui.tab === "help") updateProUi();
+    toast(message, "error");
+  }
+
+  /**
+   * Background re-check of a previously verified license (at most every 7 days, when productId is configured).
+   * Explicit rejections (refund, dispute, ended membership, wrong product, unknown key) turn Pro off immediately.
+   * Network errors / Gumroad outages keep Pro for up to OFFLINE_GRACE_DAYS after the last successful check.
+   */
   function recheckLicenseIfDue() {
     if (ui.isDemo || !isPro() || !CFG.productId || !state.pro.key) return;
+    var nowMs = Date.now();
     var last = state.pro.lastCheckedAt || state.pro.verifiedAt || "";
-    var lastMs = Date.parse(last);
-    if (isFinite(lastMs) && (Date.now() - lastMs) < 7 * DAY_MS) return;
+    if (daysSinceDate(last, nowMs) < RECHECK_DAYS) return;
     if (window.__certiformRecheckInFlight) return;
     window.__certiformRecheckInFlight = true;
     var key = state.pro.key;
-    var body = "product_id=" + encodeURIComponent(CFG.productId) + "&license_key=" + encodeURIComponent(key) + "&increment_uses_count=false";
-    fetch(CFG.gumroadVerifyUrl, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: body })
-      .then(function (res) { return res.json(); })
-      .then(function (j) {
-        window.__certiformRecheckInFlight = false;
-        if (!state.pro.unlocked || state.pro.key !== key) return;
-        if (j && j.success === true) {
-          if (licenseIsInactive(j.purchase || {})) {
-            state.pro = emptyPro();
-            persist();
-            updateChrome(); render();
-            toast("Pro on this browser was turned off: the license is no longer active.", "error");
-          } else {
-            state.pro.lastCheckedAt = new Date().toISOString();
-            persist();
-          }
-        } else if (j && j.success === false && /does not exist|not found/i.test(String(j.message || ""))) {
-          state.pro = emptyPro();
-          persist();
-          updateChrome(); render();
-          toast("Pro on this browser was turned off: the license key is no longer valid.", "error");
+    gumroadVerify(key).then(function (r) {
+      window.__certiformRecheckInFlight = false;
+      if (!state.pro.unlocked || state.pro.key !== key) return;
+      if (r.ok) {
+        state.pro.lastCheckedAt = new Date().toISOString();
+        persist();
+        return;
+      }
+      if (r.kind === "transient") {
+        var lastGood = state.pro.lastCheckedAt || state.pro.verifiedAt || "";
+        if (daysSinceDate(lastGood, Date.now()) > OFFLINE_GRACE_DAYS) {
+          turnOffPro("Could not confirm your license with Gumroad for more than " + OFFLINE_GRACE_DAYS + " days. Pro was turned off on this browser — reconnect and verify your key again.");
         }
-        // Any other answer or network failure: keep Pro (grace), nothing is erased.
-      })
-      .catch(function () { window.__certiformRecheckInFlight = false; });
+        return;
+      }
+      turnOffPro("Pro on this browser was turned off: " + r.message + " Your payroll data is kept.");
+    });
   }
 
   function deactivatePro() {
@@ -3451,7 +3559,7 @@
   /* ------------------------------------------------------------------ */
 
   function weekLimitMessage() {
-    return "Free plan includes " + CFG.freeWeekLimit + " saved payroll weeks. CertiForm Pro ($" + CFG.priceMonthlyUsd + "/month or $" + CFG.priceAnnualUsd + "/year) adds unlimited saved payroll weeks, projects and workers, plus CSV import and bulk copy.";
+    return "Free plan includes " + CFG.freeWeekLimit + " saved payroll weeks. CertiForm Pro ($" + CFG.priceMonthlyUsd + "/month or $" + CFG.priceAnnualUsd + "/year) raises the limits to up to " + MAX_WEEKS + " saved payroll weeks, " + MAX_PROJECTS + " projects and " + MAX_WORKERS + " workers, plus CSV import and bulk copy.";
   }
 
   function createNewWeek() {
@@ -3691,7 +3799,7 @@
     readFileText(file, function (text) {
       try { input.value = ""; } catch (e) { /* ignore */ }
       if (text === null) { toast("Could not read that CSV file.", "error"); return; }
-      if (!ui.isDemo && !isPro()) { openProModal("CSV import is a Pro feature. CertiForm Pro ($" + CFG.priceMonthlyUsd + "/month or $" + CFG.priceAnnualUsd + "/year) includes CSV import, bulk copy and unlimited projects, workers and weeks."); return; }
+      if (!ui.isDemo && !isPro()) { openProModal("CSV import is a Pro feature. CertiForm Pro ($" + CFG.priceMonthlyUsd + "/month or $" + CFG.priceAnnualUsd + "/year) includes CSV import, bulk copy and higher limits (up to " + MAX_PROJECTS + " projects, " + MAX_WORKERS + " workers and " + MAX_WEEKS + " saved weeks)."); return; }
       if (!ui.projectId) { toast("Choose a project before importing.", "error"); return; }
       if (!proActive() && state.weeks.length >= CFG.freeWeekLimit) { openProModal(weekLimitMessage()); return; }
       if (state.weeks.length >= MAX_WEEKS) { toast("Technical limit reached: " + MAX_WEEKS + " payroll weeks.", "error"); return; }
@@ -3758,6 +3866,7 @@
           var ns = emptyState();
           ns.business = d.business; ns.projects = d.projects; ns.workers = d.workers; ns.weeks = d.weeks;
           ns.pro = state.pro; // plan status stays tied to this browser; backups never unlock Pro
+          ns.terms = state.terms; // terms acceptance is tied to this browser, not to the backup file
           ns.revision = ui.revision;
           state = ns;
           ui.projectId = null; ui.weekId = null; ui.printProjectId = null; ui.printWeekId = null;
@@ -3884,6 +3993,21 @@
   }
 
   function bindEvents() {
+    // Terms & Limitation of Liability modal (footer, Help, project form, Pro modal)
+    ["btn-open-terms", "btn-help-terms-link", "btn-project-terms-link", "btn-pro-terms-link", "btn-terms-banner-open"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener("click", function () { openModal("#modal-terms"); });
+    });
+    var acceptTermsBtn = document.getElementById("btn-terms-accept");
+    if (acceptTermsBtn) acceptTermsBtn.addEventListener("click", function () {
+      acceptTerms();
+      var saved = persist();
+      closeTopModal();
+      updateChrome();
+      render();
+      if (saved) toast("Terms accepted.");
+    });
+
     // Tabs
     $$(".tab").forEach(function (t) {
       t.addEventListener("click", function () { setTab(t.getAttribute("data-tab")); });
@@ -3919,7 +4043,7 @@
     });
     $("#btn-export-csv").addEventListener("click", exportSelectedWeekCSV);
     $("#btn-import-csv").addEventListener("click", function () {
-      if (!requireProFor("CSV import is a Pro feature. CertiForm Pro ($" + CFG.priceMonthlyUsd + "/month or $" + CFG.priceAnnualUsd + "/year) includes CSV import, bulk copy and unlimited projects, workers and weeks.")) return;
+      if (!requireProFor("CSV import is a Pro feature. CertiForm Pro ($" + CFG.priceMonthlyUsd + "/month or $" + CFG.priceAnnualUsd + "/year) includes CSV import, bulk copy and higher limits (up to " + MAX_PROJECTS + " projects, " + MAX_WORKERS + " workers and " + MAX_WEEKS + " saved weeks).")) return;
       if (!ui.projectId) { toast("Choose a project before importing.", "error"); return; }
       $("#csv-file").click();
     });
@@ -4091,7 +4215,7 @@
       exportSelectedWeekCSV();
     });
     $("#btn-backup-import-csv").addEventListener("click", function () {
-      if (!requireProFor("CSV import is a Pro feature. CertiForm Pro ($" + CFG.priceMonthlyUsd + "/month or $" + CFG.priceAnnualUsd + "/year) includes CSV import, bulk copy and unlimited projects, workers and weeks.")) return;
+      if (!requireProFor("CSV import is a Pro feature. CertiForm Pro ($" + CFG.priceMonthlyUsd + "/month or $" + CFG.priceAnnualUsd + "/year) includes CSV import, bulk copy and higher limits (up to " + MAX_PROJECTS + " projects, " + MAX_WORKERS + " workers and " + MAX_WEEKS + " saved weeks).")) return;
       ensureSelection();
       if (!ui.projectId) { toast("Add a project first.", "error"); return; }
       $("#csv-file").click();
@@ -4188,6 +4312,7 @@
     importWeekFromCSV: importWeekFromCSV,
     parseCSV: parseCSV,
     csvCell: csvCell,
+    csvUnlabel: csvUnlabel,
     validateStored: validateStored,
     validateBackup: validateBackup,
     validateData: validateData,
@@ -4199,6 +4324,8 @@
     parseDateLoose: parseDateLoose,
     looksLikeFullSSN: looksLikeFullSSN,
     COMPLIANCE_STATEMENTS: COMPLIANCE_STATEMENTS,
+    termsVersion: TERMS_VERSION,
+    termsAccepted: termsAccepted,
     licenseIsInactive: licenseIsInactive,
     markWeekReviewed: markWeekReviewed,
     buildCopyWeek: buildCopyWeek,

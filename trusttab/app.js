@@ -35,6 +35,10 @@
   var MAX_AMOUNT_CENTS = 99999999999; // $999,999,999.99
   var DAY_MS = 86400000;
 
+  // Version of the Terms & Limitation of Liability text shown in index.html (#modal-terms).
+  // Recorded with the acceptance time when a user ticks the box on their first matter.
+  var TERMS_VERSION = "2027-01-02";
+
   var TX_TYPES = ["deposit", "disbursement", "fee_transfer", "bank_fee", "refund", "returned_deposit"];
   var TX_TYPE_LABEL = {
     deposit: "Deposit",
@@ -595,7 +599,9 @@
     var s = value === null || value === undefined ? "" : String(value);
     // Neutralize spreadsheet formulas: trigger characters after optional whitespace/control prefix,
     // leading tab/CR/LF, and full-width variants that some spreadsheet apps normalize.
-    if (/^[\s\u0000-\u001f]*[=+\-@＝＋－＠]/.test(s) || /^[\t\r\n]/.test(s)) s = "'" + s;
+    var bad = /^[\s\u0000-\u001f]*[=+\-@＝＋－＠]/.test(s) || /^[\t\r\n]/.test(s);
+    if (!bad && s.indexOf(";") >= 0) { s.split(";").forEach(function (part) { if (/^[\s\u0000-\u001f"']*[=+\-@＝＋－＠]/.test(part)) bad = true; }); }
+    if (bad) s = "'" + s;
     if (/[",\r\n\t]/.test(s)) s = "\"" + s.replace(/"/g, "\"\"") + "\"";
     return s;
   }
@@ -1053,6 +1059,7 @@
     reconciliations: [],
     auditLog: [],
     pro: { unlocked: false, key: "", verifiedAt: "" },
+    terms: { acceptedAt: "", version: "" },
     revision: 0,
     meta: { lastBackupAt: "", dirtySinceBackup: false },
     storageError: null,
@@ -1112,12 +1119,17 @@
       if (!result.ok) return { failed: true, raw: raw, errors: result.errors };
       var pro = isPlainObject(parsed.pro) ? parsed.pro : {};
       var meta = isPlainObject(parsed.meta) ? parsed.meta : {};
+      var terms = isPlainObject(parsed.terms) ? parsed.terms : {};
       var proKey = typeof pro.key === "string" ? pro.key : "";
       // Pro only counts as unlocked when a verified key is actually stored with it.
       var proUnlocked = pro.unlocked === true && proKey.trim() !== "";
       return {
         data: result.data,
         pro: { unlocked: proUnlocked, key: proUnlocked ? proKey : "", verifiedAt: typeof pro.verifiedAt === "string" ? pro.verifiedAt : "" },
+        terms: {
+          acceptedAt: typeof terms.acceptedAt === "string" ? terms.acceptedAt : "",
+          version: typeof terms.version === "string" ? terms.version : ""
+        },
         revision: Number.isInteger(parsed.revision) && parsed.revision >= 0 ? parsed.revision : 0,
         meta: { lastBackupAt: typeof meta.lastBackupAt === "string" ? meta.lastBackupAt : "", dirtySinceBackup: meta.dirtySinceBackup === true }
       };
@@ -1189,6 +1201,7 @@
         reconciliations: state.reconciliations,
         auditLog: state.auditLog,
         pro: state.pro,
+        terms: state.terms,
         meta: state.meta
       };
       // Never write a record this app could not open again (keeps reload-safe).
@@ -1217,6 +1230,7 @@
     state.demoReturn = null;
     state.revision = 0;
     state.meta = { lastBackupAt: "", dirtySinceBackup: false };
+    state.terms = { acceptedAt: "", version: "" };
 
     var stored = loadStored();
     if (stored && stored.failed) {
@@ -1230,6 +1244,7 @@
       state.pro = stored.pro;
       state.revision = stored.revision;
       state.meta = stored.meta;
+      state.terms = stored.terms || { acceptedAt: "", version: "" };
       state.demoMode = false;
     } else {
       state.demoMode = true;
@@ -1434,6 +1449,8 @@
       storageBanner.hidden = !state.storageError;
       if (state.storageError) renderStorageErrorBanner();
     }
+    var termsBanner = $("#terms-banner");
+    if (termsBanner) termsBanner.hidden = !(!state.demoMode && !state.storageError && !termsAccepted() && (state.matters.length > 0 || state.clients.length > 0));
     var reminder = $("#backup-reminder");
     if (reminder) reminder.hidden = !needsBackupReminder();
     var startBtn = $("#btn-start-blank");
@@ -1463,6 +1480,9 @@
 
     var banner = $("#demo-banner");
     if (banner) banner.hidden = !state.demoMode;
+
+    var acceptBtn = $("#btn-terms-accept");
+    if (acceptBtn) { acceptBtn.hidden = termsAccepted(); acceptBtn.style.display = termsAccepted() ? "none" : ""; }
 
     document.body.classList.remove("print-recon", "print-ledger");
     renderBanners();
@@ -1524,7 +1544,7 @@
         "All posted trust entries, cleared and outstanding", firmBalance < 0 ? "is-neg" : ""));
       statsEl.appendChild(statCard("Uncleared items", String(uncleared.count),
         uncleared.count ? formatCents(uncleared.total) + " awaiting clearance" : "All entries cleared"));
-      var subText = state.demoMode ? "Sample matters — not saved" : state.pro.unlocked ? "Unlimited on Pro" : ("Free plan includes " + CFG.freeLedgerLimit + (activeCount > Number(CFG.freeLedgerLimit) ? " · over limit" : ""));
+      var subText = state.demoMode ? "Sample matters — not saved" : state.pro.unlocked ? "Pro — up to " + MAX_MATTERS + " matters" : ("Free plan includes " + CFG.freeLedgerLimit + (activeCount > Number(CFG.freeLedgerLimit) ? " · over limit" : ""));
       statsEl.appendChild(statCard("Active client ledgers", String(activeCount), subText));
       var lastReconSub = "No saved reconciliation yet";
       if (lastRecon) {
@@ -2332,13 +2352,16 @@
       state.pro = stored.pro;
       state.revision = stored.revision;
       state.meta = stored.meta;
+      state.terms = stored.terms || { acceptedAt: "", version: "" };
     } else if (r) {
       state.firm = r.firm; state.clients = r.clients; state.matters = r.matters;
       state.transactions = r.transactions; state.reconciliations = r.reconciliations; state.auditLog = r.auditLog;
       state.pro = r.pro; state.revision = r.revision; state.meta = r.meta;
+      state.terms = r.terms || { acceptedAt: "", version: "" };
     } else {
       setData({ firm: emptyFirm(), clients: [], matters: [], transactions: [], reconciliations: [], auditLog: [] });
       state.pro = emptyPro();
+      state.terms = { acceptedAt: "", version: "" };
       state.revision = 0;
       state.meta = { lastBackupAt: "", dirtySinceBackup: false };
     }
@@ -2352,6 +2375,7 @@
     state.demoReturn = null;
     setData({ firm: emptyFirm(), clients: [], matters: [], transactions: [], reconciliations: [], auditLog: [] });
     state.pro = emptyPro();
+    state.terms = { acceptedAt: "", version: "" };
     state.revision = 0;
     state.conflict = false;
     state.meta = { lastBackupAt: "", dirtySinceBackup: false };
@@ -2399,6 +2423,27 @@
     openMatterModal(null);
   }
 
+  /* ---- Terms acceptance ---- */
+
+  function termsAccepted() {
+    if (!state.terms || !state.terms.acceptedAt || state.terms.version !== TERMS_VERSION) return false;
+    var t = Date.parse(state.terms.acceptedAt);
+    return isFinite(t);
+  }
+
+  function acceptTerms() {
+    if (!termsAccepted()) {
+      state.terms = { acceptedAt: new Date().toISOString(), version: TERMS_VERSION };
+    }
+  }
+
+  function syncTermsCheckbox(editing) {
+    var wrap = $("#matter-terms-wrap");
+    if (wrap) wrap.hidden = termsAccepted() || !!editing;
+    var box = $("#matter-terms");
+    if (box) box.checked = false;
+  }
+
   function openMatterModal(matter) {
     state.editingMatterId = matter ? matter.id : null;
     $("#matter-modal-title").textContent = matter ? "Edit matter" : "Add matter";
@@ -2418,6 +2463,7 @@
     $("#matter-status").value = matter ? matter.status : "active";
     $("#matter-opened").value = matter && matter.openedDate ? matter.openedDate : "";
     hideError("#matter-form-error");
+    syncTermsCheckbox(!!matter);
     toggleNewClientField();
     openModal("modal-matter");
     if (sel.value === "__new__") $("#matter-client-new").focus(); else $("#matter-name").focus();
@@ -2523,6 +2569,15 @@
       return;
     }
 
+    if (!termsAccepted()) {
+      var termsBox = $("#matter-terms");
+      if (!termsBox || !termsBox.checked) {
+        showError("#matter-form-error", "Read and accept the Terms & Limitation of Liability to add a matter.");
+        if (termsBox) termsBox.focus();
+        return;
+      }
+      acceptTerms();
+    }
     if (state.clients.length >= MAX_CLIENTS && creatingNewClient) { showError("#matter-form-error", "Client limit reached (" + MAX_CLIENTS + ")."); return; }
     if (creatingNewClient) {
       var created = { id: newId("cl"), name: newName, createdAt: now };
@@ -3520,7 +3575,7 @@
 
     var ctx = $("#pro-context");
     if (context === "ledger-limit") {
-      ctx.textContent = "The Free plan includes " + CFG.freeLedgerLimit + " active client ledgers. Pro adds unlimited active ledgers (up to " + MAX_MATTERS + " matters total), or verify a license key below if you already purchased.";
+      ctx.textContent = "The Free plan includes " + CFG.freeLedgerLimit + " active client ledgers. Pro raises the limit to up to " + MAX_MATTERS + " matters in total, or verify a license key below if you already purchased.";
       ctx.hidden = false;
     } else if (context === "reconciliation-limit") {
       ctx.textContent = "The Free plan saves " + CFG.freeReconciliationLimit + " reconciliation month in history (your first saved month). Later months can still be calculated and printed, but saving more months needs Pro. Or verify a license key below if you already purchased.";
@@ -3595,7 +3650,13 @@
       try { data = await res.json(); } catch (parseErr) { data = null; }
 
       if (data && data.success === true) {
-        var purchase = data.purchase || {};
+        var purchase = data.purchase;
+        if (!purchase || typeof purchase !== "object") {
+          return { ok: false, expired: true, message: "Gumroad did not return purchase details for this license key, so Pro was not unlocked." };
+        }
+        if (purchase.product_id !== CFG.productId) {
+          return { ok: false, expired: true, message: "This license key belongs to a different product, so it cannot unlock TrustTab." };
+        }
         if (purchase.refunded === true || purchase.chargebacked === true || (purchase.disputed === true && purchase.dispute_won !== true)) {
           return { ok: false, expired: true, message: "This purchase was refunded or disputed, so Pro cannot be activated with this key." };
         }
@@ -3642,8 +3703,8 @@
       return;
     }
     if (result.transient) {
-      if (isFinite(verifiedAt) && verifiedAt <= nowMs && (nowMs - verifiedAt) > 21 * DAY_MS) {
-        lockProAfterRecheck("Pro license could not be re-checked for three weeks; Pro locked on this browser (records kept).");
+      if (!isFinite(verifiedAt) || verifiedAt > nowMs || (nowMs - verifiedAt) > 14 * DAY_MS) {
+        lockProAfterRecheck("Pro license could not be confirmed with Gumroad for more than 14 days; Pro locked on this browser (records kept).");
       }
       return;
     }
@@ -3867,6 +3928,7 @@
     state.demoDirty = false;
     state.demoReturn = null;
     state.pro = emptyPro();
+    state.terms = { acceptedAt: "", version: "" };
     state.revision = 0;
     state.conflict = false;
     state.meta = { lastBackupAt: "", dirtySinceBackup: false };
@@ -3896,6 +3958,7 @@
     state.conflict = false;
     state.demoReturn = null;
     state.pro = emptyPro();
+    state.terms = { acceptedAt: "", version: "" };
     state.revision = 0;
     state.meta = { lastBackupAt: "", dirtySinceBackup: false };
     state.demoMode = true;
@@ -3933,7 +3996,7 @@
       state.demoReturn = {
         firm: state.firm, clients: state.clients, matters: state.matters,
         transactions: state.transactions, reconciliations: state.reconciliations, auditLog: state.auditLog,
-        pro: state.pro, revision: state.revision, meta: state.meta
+        pro: state.pro, terms: state.terms, revision: state.revision, meta: state.meta
       };
     }
     state.demoMode = true;
@@ -3999,7 +4062,7 @@
 
   function setSupportLinks() {
     var email = CFG.supportEmail || "";
-    ["link-support-footer", "link-support-pro", "link-support-help"].forEach(function (id) {
+    ["link-support-footer", "link-support-pro", "link-support-help", "link-support-terms"].forEach(function (id) {
       var el = document.getElementById(id);
       if (!el) return;
       if (email) { el.setAttribute("href", "mailto:" + email); el.textContent = email; }
@@ -4022,6 +4085,20 @@
         tabButtons[next].focus();
         switchTab(tabButtons[next].dataset.tab);
       });
+    });
+
+    // Terms & Limitation of Liability modal (footer, Help, matter form, Pro modal)
+    ["btn-open-terms", "btn-help-terms-link", "btn-matter-terms-link", "btn-pro-terms-link", "btn-terms-banner-open"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener("click", function () { openModal("modal-terms"); });
+    });
+    var acceptTermsBtn = document.getElementById("btn-terms-accept");
+    if (acceptTermsBtn) acceptTermsBtn.addEventListener("click", function () {
+      acceptTerms();
+      var saved = save();
+      closeModal("modal-terms");
+      render();
+      if (saved) toast("Terms accepted.");
     });
 
     // Static header actions
@@ -4154,6 +4231,8 @@
   if (IS_LOCAL) {
     window.TrustTab = {
       getState: function () { return state; },
+      termsVersion: TERMS_VERSION,
+      ui: { termsAccepted: termsAccepted },
       core: {
         STORAGE_KEY: STORAGE_KEY,
         SCHEMA_VERSION: SCHEMA_VERSION,

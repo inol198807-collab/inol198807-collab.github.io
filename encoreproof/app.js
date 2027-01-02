@@ -36,6 +36,12 @@
   var PROS = ["ASCAP", "BMI", "SESAC", "GMR", "Custom"];
 
   var DAY_MS = 86400000;
+  var RECHECK_DAYS = 7;
+  var OFFLINE_GRACE_DAYS = 14;
+
+  // Version of the Terms & Limitation of Liability text shown in index.html (#modal-terms).
+  // Recorded with the acceptance time when a user ticks the box on their first venue.
+  var TERMS_VERSION = "2027-01-02";
 
   /* ------------------------------------------------------------------ */
   /* 2. Small utilities                                                  */
@@ -314,7 +320,7 @@
 
   function escapeICSText(value) {
     return String(value === null || value === undefined ? "" : value)
-      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u2028\u2029]/g, "")
       .replace(/\\/g, "\\\\")
       .replace(/;/g, "\\;")
       .replace(/,/g, "\\,")
@@ -440,7 +446,17 @@
 
   function csvCell(value, formulaGuard) {
     var s = value === null || value === undefined ? "" : String(value);
-    if (formulaGuard && typeof value === "string" && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    if (formulaGuard && typeof value === "string") {
+      // Leading = + - @ TAB CR, full-width forms, or a ';' fragment that begins with one:
+      // prefix with an apostrophe so spreadsheet apps never evaluate the cell as a formula.
+      var startsFormula = /^[\s\u0000-\u001f]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]/.test(s);
+      if (!startsFormula && s.indexOf(";") >= 0) {
+        s.split(";").forEach(function (part) {
+          if (/^[\s\u0000-\u001f"']*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]/.test(part)) startsFormula = true;
+        });
+      }
+      if (startsFormula) s = "'" + s;
+    }
     if (/[",\r\n]/.test(s)) s = "\"" + s.replace(/"/g, "\"\"") + "\"";
     return s;
   }
@@ -784,6 +800,7 @@
     demoMode: true,
     demoDirty: false,
     pro: { unlocked: false, key: "", verifiedAt: "" },
+    terms: { acceptedAt: "", version: "" },
     revision: 0,
     meta: { lastBackupAt: "", dirtySinceBackup: false },
     storageError: null,
@@ -814,12 +831,20 @@
       if (!result.ok) return { failed: true, raw: raw, errors: result.errors };
       var pro = isPlainObject(parsed.pro) ? parsed.pro : {};
       var meta = isPlainObject(parsed.meta) ? parsed.meta : {};
+      var terms = isPlainObject(parsed.terms) ? parsed.terms : {};
+      var proKey = typeof pro.key === "string" ? pro.key : "";
+      // Pro only counts as unlocked when a verified key is actually stored with it.
+      var proUnlocked = pro.unlocked === true && proKey.trim() !== "";
       return {
         venues: result.venues,
         pro: {
-          unlocked: pro.unlocked === true,
-          key: typeof pro.key === "string" ? pro.key : "",
+          unlocked: proUnlocked,
+          key: proUnlocked ? proKey : "",
           verifiedAt: typeof pro.verifiedAt === "string" ? pro.verifiedAt : ""
+        },
+        terms: {
+          acceptedAt: typeof terms.acceptedAt === "string" ? terms.acceptedAt : "",
+          version: typeof terms.version === "string" ? terms.version : ""
         },
         revision: Number.isInteger(parsed.revision) ? parsed.revision : 0,
         meta: {
@@ -854,6 +879,7 @@
       if (!opts.backup) state.demoDirty = true;
       return true;
     }
+    if (state.storageError && !opts.force) return false;
     if (state.conflict) { showConflictBanner(); return false; }
     try {
       var raw = window.localStorage.getItem(STORAGE_KEY);
@@ -873,6 +899,7 @@
         savedAt: new Date().toISOString(),
         venues: state.data,
         pro: state.pro,
+        terms: state.terms,
         meta: state.meta
       };
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
@@ -896,6 +923,7 @@
     state.demoDirty = false;
     state.revision = 0;
     state.meta = { lastBackupAt: "", dirtySinceBackup: false };
+    state.terms = { acceptedAt: "", version: "" };
 
     var stored = loadStored();
     if (stored && stored.failed) {
@@ -909,6 +937,7 @@
       state.pro = stored.pro;
       state.revision = stored.revision;
       state.meta = stored.meta;
+      state.terms = stored.terms || { acceptedAt: "", version: "" };
       state.demoMode = false;
     } else {
       state.demoMode = true;
@@ -1692,6 +1721,9 @@
     var storageBanner = $("#storage-error-banner");
     if (storageBanner) storageBanner.hidden = !state.storageError;
 
+    var termsBanner = $("#terms-banner");
+    if (termsBanner) termsBanner.hidden = !(!state.demoMode && !state.storageError && !termsAccepted() && state.data.length > 0);
+
     var reminder = $("#backup-reminder");
     if (reminder) {
       var needs = false;
@@ -1712,6 +1744,9 @@
 
     var banner = $("#demo-banner");
     if (banner) banner.hidden = !state.demoMode;
+
+    var acceptBtn = $("#btn-terms-accept");
+    if (acceptBtn) acceptBtn.hidden = termsAccepted();
 
     renderBanners();
 
@@ -1748,29 +1783,52 @@
   /* 15. Modals                                                          */
   /* ------------------------------------------------------------------ */
 
-  var lastFocusedBeforeModal = null;
+  var modalFocusStack = [];
 
   function openModal(id) {
     var el = document.getElementById(id);
     if (!el) return;
-    if (!lastFocusedBeforeModal && document.activeElement && document.activeElement !== document.body) {
-      lastFocusedBeforeModal = document.activeElement;
-    }
+    var prev = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+    modalFocusStack.push(prev);
     el.hidden = false;
+    // Move keyboard focus into the dialog that just opened (its heading area / first control).
+    var target = el.querySelector("[data-close-modal]") || el.querySelector("button, input, select, textarea, a[href]");
+    if (target) { try { target.focus(); } catch (e) { /* ignore */ } }
   }
 
   function closeModal(id) {
     var el = document.getElementById(id);
     if (!el || el.hidden) return;
     el.hidden = true;
-    if (lastFocusedBeforeModal && document.body.contains(lastFocusedBeforeModal)) {
-      try { lastFocusedBeforeModal.focus(); } catch (e) { /* ignore */ }
+    var back = modalFocusStack.length ? modalFocusStack.pop() : null;
+    if (back && document.body.contains(back)) {
+      try { back.focus(); } catch (e) { /* ignore */ }
     }
-    lastFocusedBeforeModal = null;
   }
 
   function hideAllModals() {
     $$(".modal-overlay").forEach(function (ov) { if (!ov.hidden) closeModal(ov.id); });
+  }
+
+  /* ---- Terms acceptance ---- */
+
+  function termsAccepted() {
+    if (!state.terms || !state.terms.acceptedAt || state.terms.version !== TERMS_VERSION) return false;
+    var t = Date.parse(state.terms.acceptedAt);
+    return isFinite(t);
+  }
+
+  function acceptTerms() {
+    if (!termsAccepted()) {
+      state.terms = { acceptedAt: new Date().toISOString(), version: TERMS_VERSION };
+    }
+  }
+
+  function syncTermsCheckbox(editing) {
+    var wrap = $("#venue-terms-wrap");
+    if (wrap) wrap.hidden = termsAccepted() || !!editing;
+    var box = $("#venue-terms");
+    if (box) box.checked = false;
   }
 
   /* ---- Venue modal ---- */
@@ -1784,25 +1842,77 @@
     $("#venue-music").value = venue ? venue.musicType : "Background";
     $("#venue-capacity").value = venue && venue.capacity ? String(venue.capacity) : "";
     hideError("#venue-form-error");
+    syncTermsCheckbox(!!venue);
     openModal("modal-venue");
     window.setTimeout(function () { $("#venue-name").focus(); }, 30);
+  }
+
+  /** True when this browser already holds a readable saved register behind the sample view. */
+  function savedRegisterExists() {
+    var stored = loadStored();
+    return !!(stored && !stored.failed);
+  }
+
+  /**
+   * Leave the sample sandbox. If this browser already holds a saved register it is reopened
+   * (never overwritten with a blank one); unreadable saved data shows the recovery screen;
+   * otherwise a new empty register starts.
+   * Returns "restored" | "corrupt" | "blank".
+   */
+  function leaveDemo() {
+    var stored = loadStored();
+    if (stored && stored.failed) {
+      state.demoMode = false;
+      state.demoDirty = false;
+      state.storageError = { raw: stored.raw, errors: stored.errors };
+      state.data = [];
+      state.pro = { unlocked: false, key: "", verifiedAt: "" };
+      fillStorageErrorBanner();
+      render();
+      return "corrupt";
+    }
+    if (stored) {
+      state.demoMode = false;
+      state.demoDirty = false;
+      state.storageError = null;
+      state.conflict = false;
+      state.data = stored.venues;
+      state.pro = stored.pro;
+      state.terms = stored.terms || { acceptedAt: "", version: "" };
+      state.revision = stored.revision;
+      state.meta = stored.meta;
+      state.proofVenueId = state.data.length ? state.data[0].id : "";
+      state.selectedRenewalIds = new Set();
+      state.focusFeeId = null;
+      fillStorageErrorBanner();
+      render();
+      return "restored";
+    }
+    state.demoMode = false;
+    state.demoDirty = false;
+    state.data = [];
+    state.proofVenueId = "";
+    state.selectedRenewalIds = new Set();
+    state.focusFeeId = null;
+    save();
+    render();
+    return "blank";
   }
 
   function handleAddVenue() {
     if (state.storageError) return;
     if (state.demoMode) {
-      var start = window.confirm("Start your own register? The 3 sample venues are removed and your own venues are saved in this browser.");
-      if (!start) return;
-      state.demoMode = false;
-      state.demoDirty = false;
-      state.data = [];
-      state.selectedRenewalIds = new Set();
-      state.proofVenueId = "";
-      state.focusFeeId = null;
-      save();
-      render();
-      toast("Your register is ready. Changes now save in this browser.");
+      if (savedRegisterExists()) {
+        var back = window.confirm("Return to your saved register? Changes made to the sample data are not kept.");
+        if (!back) return;
+        leaveDemo();
+      } else {
+        var start = window.confirm("Start your own register? The 3 sample venues are removed and your own venues are saved in this browser.");
+        if (!start) return;
+        leaveDemo();
+      }
     }
+    if (state.storageError) return;
     if (!state.pro.unlocked && state.data.length >= Number(CFG.freeVenueLimit)) {
       openProModal("venue-limit");
       return;
@@ -1832,6 +1942,14 @@
     }
 
     var editing = state.editingVenueId ? state.data.filter(function (v) { return v.id === state.editingVenueId; })[0] : null;
+    if (!editing && !termsAccepted()) {
+      var termsBox = $("#venue-terms");
+      if (!termsBox || !termsBox.checked) {
+        showError("#venue-form-error", "Read and accept the Terms & Limitation of Liability to add a venue.");
+        if (termsBox) termsBox.focus();
+        return;
+      }
+    }
     if (!editing) {
       if (state.data.length >= MAX_VENUES) {
         showError("#venue-form-error", "This register is limited to " + MAX_VENUES + " venues.");
@@ -1857,6 +1975,7 @@
       Object.assign(editing, payload);
       message = "Venue updated.";
     } else {
+      acceptTerms();
       var created = { id: newId("v"), name: payload.name, address: payload.address, type: payload.type, musicType: payload.musicType, capacity: payload.capacity, licenses: [] };
       state.data.push(created);
       if (!state.demoMode && !state.proofVenueId) state.proofVenueId = created.id;
@@ -2117,7 +2236,13 @@
       try { data = await res.json(); } catch (parseErr) { data = null; }
 
       if (data && data.success === true) {
-        var purchase = data.purchase || {};
+        var purchase = data.purchase;
+        if (!purchase || typeof purchase !== "object") {
+          return { ok: false, expired: true, message: "Gumroad did not return purchase details for this license key, so Pro was not unlocked." };
+        }
+        if (purchase.product_id !== CFG.productId) {
+          return { ok: false, expired: true, message: "This license key belongs to a different product, so it cannot unlock EncoreProof." };
+        }
         if (purchase.refunded === true || purchase.chargebacked === true || (purchase.disputed === true && purchase.dispute_won !== true)) {
           return { ok: false, expired: true, message: "This purchase was refunded or disputed, so Pro cannot be activated with this key." };
         }
@@ -2130,7 +2255,7 @@
         return { ok: false, transient: true, message: "Gumroad is temporarily unavailable. Your key may be fine. Try again in a few minutes." };
       }
       var reason = data && (data.message || data.error);
-      return { ok: false, message: reason ? "License not accepted: " + reason : "That license key was not accepted. Check the key in your Gumroad receipt and try again." };
+      return { ok: false, rejected: true, message: reason ? "License not accepted: " + reason : "That license key was not accepted. Check the key in your Gumroad receipt and try again." };
     } catch (err) {
       if (err && err.name === "AbortError") {
         return { ok: false, transient: true, message: "Gumroad is temporarily unavailable. Your key may be fine. Try again in a few minutes." };
@@ -2141,33 +2266,48 @@
     }
   }
 
-  /** While Pro is active, re-check the key about once a week (network errors get a grace period). */
+  function lockProAfterRecheck(message) {
+    state.pro = { unlocked: false, key: "", verifiedAt: "" };
+    save();
+    render();
+    toast(message, "danger");
+  }
+
+  /**
+   * While Pro is active, re-check the key about once a week.
+   * An explicit Gumroad rejection (refund, dispute, ended membership, wrong product, unknown key)
+   * turns Pro off immediately; network errors / outages keep Pro for up to OFFLINE_GRACE_DAYS
+   * after the last successful check. A missing or future-dated verification time is due now.
+   */
   async function recheckProLicense() {
-    if (state.demoMode || !state.pro.unlocked || !state.pro.key) return;
+    if (state.demoMode || state.storageError || !state.pro.unlocked || !state.pro.key) return;
     var verifiedAt = Date.parse(state.pro.verifiedAt || "");
-    if (isFinite(verifiedAt) && (Date.now() - verifiedAt) < 7 * DAY_MS) return;
+    var nowMs = Date.now();
+    if (isFinite(verifiedAt) && verifiedAt <= nowMs && (nowMs - verifiedAt) < RECHECK_DAYS * DAY_MS) return;
     if (!CFG.productId) return;
     var result = await verifyLicenseKey(state.pro.key, { increment: false });
     if (result.ok) {
       state.pro.verifiedAt = new Date().toISOString();
       save();
       render();
-    } else if (result.expired) {
-      state.pro = { unlocked: false, key: "", verifiedAt: "" };
-      save();
-      render();
-      toast("Your Pro subscription has ended. Records stay viewable and exportable; adding venues beyond the Free plan needs an active subscription.", "danger");
-    } else if (result.transient && isFinite(verifiedAt) && (Date.now() - verifiedAt) > 21 * DAY_MS) {
-      state.pro = { unlocked: false, key: "", verifiedAt: "" };
-      save();
-      render();
-      toast("Could not re-check your Pro license for three weeks. Verify your license key again in the Pro window.", "danger");
+      return;
     }
+    if (result.transient) {
+      if (!isFinite(verifiedAt) || verifiedAt > nowMs || (nowMs - verifiedAt) > OFFLINE_GRACE_DAYS * DAY_MS) {
+        lockProAfterRecheck("Could not confirm your Pro license with Gumroad for more than " + OFFLINE_GRACE_DAYS + " days. Pro was turned off on this browser — verify your license key again.");
+      }
+      return;
+    }
+    lockProAfterRecheck(result.expired
+      ? "Your Pro subscription has ended. Records stay viewable and exportable; adding venues beyond the Free plan needs an active subscription."
+      : "Pro on this browser was turned off: " + result.message + " Your records are kept.");
   }
 
   async function handleVerifySubmit(event) {
     event.preventDefault();
     if (state.pro.unlocked) return;
+    if (state.storageError) { setProMessage("Your saved register needs recovery first (see the notice at the top of the page).", "error"); return; }
+    if (state.conflict) { setProMessage("This register changed in another tab. Reload before verifying.", "error"); return; }
     var key = $("#license-key").value.trim();
     if (!key) { setProMessage("Enter the license key from your Gumroad receipt.", "error"); $("#license-key").focus(); return; }
     if (!CFG.productId) { setProMessage("Checkout / Product ID pending configuration. Pro is not available to buy yet.", "info"); return; }
@@ -2184,15 +2324,10 @@
     btn.textContent = original;
 
     if (result.ok) {
-      if (state.demoMode) {
-        // Unlocking is a real action: leave the sample sandbox and start a saved register with Pro.
-        state.demoMode = false;
-        state.demoDirty = false;
-        state.data = [];
-        state.proofVenueId = "";
-        state.selectedRenewalIds = new Set();
-        state.focusFeeId = null;
-      }
+      // Unlocking is a real action: leave the sample sandbox first. A saved register in this browser is
+      // reopened (never overwritten); unreadable data goes to the recovery screen instead of unlocking.
+      if (state.demoMode) leaveDemo();
+      if (state.storageError) { setProMessage("License verified, but your saved register needs recovery first. Nothing was changed.", "error"); return; }
       state.pro = { unlocked: true, key: key, verifiedAt: new Date().toISOString() };
       var saved = save();
       render();
@@ -2236,6 +2371,7 @@
   }
 
   function downloadBackup() {
+    if (state.storageError) { toast("Recover the saved data first. Nothing was changed.", "danger"); return; }
     if (state.demoMode) {
       toast("Backups are available after you start your own register. Select Start my register first.", "danger");
       return;
@@ -2275,7 +2411,8 @@
         return;
       }
 
-      var current = state.demoMode ? "the 3 sample venues" : state.data.length + " venue" + (state.data.length === 1 ? "" : "s");
+      var wasCorrupt = !!state.storageError;
+      var current = wasCorrupt ? "the unreadable saved data" : state.demoMode ? "the 3 sample venues" : state.data.length + " venue" + (state.data.length === 1 ? "" : "s");
       var ok = window.confirm("Replace " + current + " with this backup (" + result.venues.length + " venue" + (result.venues.length === 1 ? "" : "s") + ")? This cannot be undone.");
       if (!ok) {
         showBackupStatus("info", "Restore canceled. Nothing was changed.", []);
@@ -2286,10 +2423,13 @@
       state.data = result.venues;
       state.demoMode = false;
       state.demoDirty = false;
+      state.storageError = null;
+      state.conflict = false;
+      fillStorageErrorBanner();
       state.proofVenueId = result.venues.length ? result.venues[0].id : "";
       state.selectedRenewalIds = new Set();
       state.focusFeeId = null;
-      var saved = save();
+      var saved = save({ force: true });
       render();
 
       var licenseCount = result.venues.reduce(function (sum, v) { return sum + (v.licenses ? v.licenses.length : 0); }, 0);
@@ -2320,6 +2460,7 @@
     state.demoMode = false;
     state.demoDirty = false;
     state.pro = { unlocked: false, key: "", verifiedAt: "" };
+    state.terms = { acceptedAt: "", version: "" };
     state.revision = 0;
     state.conflict = false;
     state.proofVenueId = "";
@@ -2331,7 +2472,7 @@
   function loadSampleData() {
     if (state.storageError) return;
     if (!state.demoMode && state.data.length > 0) {
-      var ok = window.confirm("Replace your current register with 3 sample venues? Export a backup first if you want to keep your data. Your saved register stays in this browser until you edit the sample or start your own register.");
+      var ok = window.confirm("Replace your current register with 3 sample venues? Export a backup first if you want to keep your data. Your saved register stays in this browser and is reopened when you leave the sample.");
       if (!ok) return;
     }
     state.data = buildDemoVenues(new Date());
@@ -2362,7 +2503,7 @@
 
   function setSupportLinks() {
     var email = CFG.supportEmail || "";
-    ["link-support-footer", "link-support-inline", "link-support-pro", "link-support-help"].forEach(function (id) {
+    ["link-support-footer", "link-support-inline", "link-support-pro", "link-support-help", "link-support-terms"].forEach(function (id) {
       var el = document.getElementById(id);
       if (!el) return;
       if (email) {
@@ -2394,16 +2535,15 @@
     // Header / banner actions
     $("#btn-add-venue").addEventListener("click", handleAddVenue);
     $("#btn-start-blank").addEventListener("click", function () {
+      if (savedRegisterExists()) {
+        // A saved register exists behind the sample view: return to it instead of overwriting it.
+        if (state.demoDirty && !window.confirm("Discard changes to the sample data and return to your saved register?")) return;
+        if (leaveDemo() === "restored") toast("Back to your saved register.");
+        return;
+      }
       if (state.demoDirty && !window.confirm("Discard changes to the sample data and start your own register?")) return;
-      state.data = [];
-      state.demoMode = false;
-      state.demoDirty = false;
-      state.proofVenueId = "";
-      state.selectedRenewalIds = new Set();
-      state.focusFeeId = null;
-      var saved = save();
-      render();
-      if (saved) toast("Your register is ready. Changes now save in this browser.");
+      leaveDemo();
+      toast("Your register is ready. Changes now save in this browser.");
     });
 
     // Modal close (buttons + overlay click that both starts and ends on the overlay + Escape)
@@ -2437,6 +2577,18 @@
     // Footer + help
     $("#btn-help").addEventListener("click", function () { openModal("modal-help"); });
     $("#btn-open-pro").addEventListener("click", function () { openProModal(null); });
+    ["btn-open-terms", "btn-venue-terms-link", "btn-pro-terms-link", "btn-help-terms-link", "btn-terms-banner-open"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener("click", function () { openModal("modal-terms"); });
+    });
+    var acceptTermsBtn = document.getElementById("btn-terms-accept");
+    if (acceptTermsBtn) acceptTermsBtn.addEventListener("click", function () {
+      acceptTerms();
+      var saved = save();
+      closeModal("modal-terms");
+      render();
+      if (saved) toast("Terms accepted.");
+    });
     var loadDemoA = $("#btn-load-demo");
     if (loadDemoA) loadDemoA.addEventListener("click", loadSampleData);
     var loadDemoB = $("#btn-load-demo-from-faq");
@@ -2635,15 +2787,19 @@
       state.demoMode = false;
       state.demoDirty = false;
       state.pro = { unlocked: false, key: "", verifiedAt: "" };
+      state.terms = { acceptedAt: "", version: "" };
       state.meta = { lastBackupAt: "", dirtySinceBackup: false };
       state.proofVenueId = "";
       state.selectedRenewalIds = new Set();
       state.focusFeeId = null;
-      var saved = save();
+      var saved = save({ force: true });
       render();
       if (saved) {
         showBackupStatus("ok", "All data in this browser was deleted, including the Pro license key.", []);
         toast("All data deleted.");
+      } else {
+        showBackupStatus("error", "Could not delete the data in this browser. Nothing was deleted.", []);
+        toast("Nothing was deleted: this browser refused the change.", "danger");
       }
     });
   }
@@ -2685,6 +2841,7 @@
       version: "1.1.0",
       config: CFG,
       storageKey: STORAGE_KEY,
+      termsVersion: TERMS_VERSION,
       getState: function () { return state; },
       core: {
         parseISODate: parseISODate,
@@ -2719,7 +2876,8 @@
         switchTab: switchTab,
         openProModal: openProModal,
         verifyLicenseKey: verifyLicenseKey,
-        openVenueModal: openVenueModal
+        openVenueModal: openVenueModal,
+        termsAccepted: termsAccepted
       }
     };
   }

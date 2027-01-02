@@ -1322,3 +1322,23 @@ input:focus, select:focus, textarea:focus {
   #print-root .sheet-sign { margin-top: 22px; font-size: 10.5px; }
   #print-root .sheet-facts { padding: 10px 0 2px; }
 }
+
+/* ---------- Terms & Limitation of Liability modal ---------- */
+
+.terms-body { font-size: 13.5px; line-height: 1.55; color: var(--ink-2); }
+.terms-body .terms-lede { font-size: 13px; color: var(--ink-3); margin-bottom: 12px; }
+.terms-body h3 { font-size: 14px; font-weight: 700; color: var(--ink); margin: 16px 0 5px; }
+.terms-body p { margin: 0 0 8px; }
+.terms-body strong { color: var(--ink); }
+.terms-accept {
+  margin: 4px 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+}
+.terms-accept .checkline { margin-bottom: 4px; }
+.terms-accept .btn-link { font-size: 13px; }
+
+/* Terms modal footer: accept button pushed to the right of the Close button */
+.modal-actions .spacer { flex: 1 1 auto; }

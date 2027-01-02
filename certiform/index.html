@@ -6,6 +6,7 @@
   <title>CertiForm | WH-347 Certified Payroll Generator for Public-Works Subcontractors</title>
   <meta name="description" content="Prepare weekly Davis-Bacon Form WH-347 certified payroll and Statement of Compliance for public-works subcontractors. Integer-cent payroll math, fringe-benefit shortfall checks, printable WH-347 and Statement of Compliance. Local-only, no account.">
   <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.gumroad.com; object-src 'none'; base-uri 'none'; form-action 'self'">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='5' fill='%230e5138'/%3E%3Cpath d='M7 8h12M7 13h8M7 18h5' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M15.5 17.5l2 2 3.5-4' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
   <script src="config.js" defer></script>
@@ -42,6 +43,13 @@
     <div class="demo-banner-inner">
       <p><strong>Sample data.</strong> You are viewing 2 example public-works projects with 7 workers. Changes here are not saved to your browser.</p>
       <button class="btn btn-primary btn-sm" type="button" id="btn-exit-demo">Start my own payroll</button>
+    </div>
+  </div>
+
+  <div class="app-banner app-banner-neutral no-print" id="terms-banner" hidden>
+    <div class="app-banner-inner">
+      <p><strong>Terms updated.</strong> Review and accept the current Terms &amp; Limitation of Liability (version 2027-01-02) to record your acceptance.</p>
+      <button class="btn btn-sm btn-primary" type="button" id="btn-terms-banner-open">Review terms</button>
     </div>
   </div>
 
@@ -237,9 +245,14 @@
       <div class="card prose">
         <h2>Before you submit</h2>
         <ul>
+          <li><strong>Keep payroll records for at least 3 years after the prime contract is completed</strong> (29 CFR 5.5(a)(3)(i)). CertiForm is only a working copy — keep your signed WH-347 copies and your own payroll records.</li>
+          <li>A paper form must be <strong>signed in ink</strong> by an authorized officer; copied or scanned signatures are not accepted. The internal payroll records you keep must carry each worker's full Social Security number, address, phone and email — never put a full SSN on the form you submit (last 4 digits and worker ID are enough there).</li>
+          <li>Knowingly making a false statement on the form can lead to civil and criminal liability (18 U.S.C. §1001; 29 CFR 5.5).</li>
           <li>This is a form-preparation utility only. It is not legal, tax, payroll, or U.S. Department of Labor compliance advice. Verify the figures against your payroll records and the contract's wage determination before certifying and submitting.</li>
           <li>The Statement of Compliance page is a draft and carries no certification boxes or signature line while a blocking issue exists (wages below the required base + fringe rate, negative net pay, more than 40 straight-time hours, missing apprentice program, missing header details, or a copied week not yet reviewed).</li>
           <li>The layout follows the column structure and wording of DOL Form WH-347 (Rev. January 2025) with small additions: a totals row, a registered-apprentice level column, and a “this project” clarifier on column 7A. The official PDF fills its own fields; confirm your contracting agency accepts this printed or PDF version before relying on it.</li>
+          <li><strong>Overtime scope:</strong> CertiForm applies federal weekly overtime (over 40 hours in a week on this project's rows) and does not apply daily overtime or double-time rules some states require. Hours a worker works for you elsewhere in the same week (at another site) are not entered here — if total hours across all work exceed 40, add the overtime on the row and check the total with your payroll records before certifying.</li>
+          <li>Fringe benefit credit: enter the <strong>annualized</strong> hourly credit (29 CFR 5.25) — total annual plan cost divided by total hours worked (public + private) — not the cost divided by public-site hours only.</li>
           <li>Sample data never prints a certifiable form — every sample page is stamped SAMPLE and has no certification boxes or signature line.</li>
           <li>State-specific electronic certified payroll systems (for example California DIR eCPR / XML, New York eCPR) are <strong>not</strong> produced by CertiForm v1. Use the printed or PDF form in those systems only as your agency allows.</li>
         </ul>
@@ -325,16 +338,16 @@
             <table class="plain-table">
               <thead><tr><th></th><th>Free</th><th>Pro</th></tr></thead>
               <tbody>
-                <tr><td>Projects</td><td>1</td><td>Unlimited</td></tr>
-                <tr><td>Workers</td><td>5</td><td>Unlimited</td></tr>
-                <tr><td>Saved payroll weeks</td><td>4</td><td>Unlimited</td></tr>
+                <tr><td>Projects</td><td>1</td><td>Up to 200</td></tr>
+                <tr><td>Workers</td><td>5</td><td>Up to 2,000</td></tr>
+                <tr><td>Saved payroll weeks</td><td>4</td><td>Up to 2,000</td></tr>
                 <tr><td>WH-347 + Statement of Compliance print</td><td>Yes</td><td>Yes</td></tr>
                 <tr><td>Copy previous week</td><td>Yes</td><td>Yes</td></tr>
                 <tr><td>CSV export</td><td>Yes</td><td>Yes</td></tr>
                 <tr><td>CSV import &amp; bulk copy from any week</td><td>—</td><td>Yes</td></tr>
               </tbody>
             </table>
-            <p class="price-line"><strong>$9 / month</strong> or <strong>$69 / year</strong> (USD). Cancel anytime with Gumroad. <span data-cfg="refund-days">14</span>-day refund on request.</p>
+            <p class="price-line"><strong>$9 / month</strong> or <strong>$69 / year</strong> (USD). Subscriptions renew automatically until you cancel in Gumroad. We refund a payment (the first payment or a renewal) if you ask within <span data-cfg="refund-days">14</span> days of that payment. <button class="link-btn" type="button" id="btn-help-terms-link">Terms &amp; Limitation of Liability</button></p>
             <button class="btn btn-primary" type="button" id="btn-open-pro">See CertiForm Pro</button>
           </div>
           <div class="card">
@@ -344,7 +357,7 @@
           </div>
           <div class="card">
             <h2>Support</h2>
-            <p>Questions, bug reports or refund requests: <a id="link-support-help" href="#">support</a></p>
+            <p>Questions, bug reports or refund requests — full refund of any payment, first or renewal, if you ask within <span data-cfg="refund-days">14</span> days of that payment: <a id="link-support-help" href="#">support</a></p>
           </div>
         </div>
       </div>
@@ -355,6 +368,7 @@
     <div class="container footer-inner">
       <p class="disclaimer">CertiForm is a form-preparation utility only — not legal, tax, payroll, or DOL compliance advice. Verify against the current DOL Form WH-347, the contract's wage determination and your payroll records before submitting.</p>
       <p class="footer-meta">No account, no server: your payroll data stays in this browser. Support: <a id="link-support-footer" href="#">support</a></p>
+      <p class="footer-meta"><button class="link-btn" type="button" id="btn-open-terms">Terms &amp; Limitation of Liability</button></p>
     </div>
   </footer>
 
@@ -458,7 +472,14 @@
           <input type="checkbox" id="project-is-prime">
           <span>I am submitting this payroll as the prime contractor (otherwise as a subcontractor)</span>
         </label>
-        <p class="form-error" id="project-form-error" hidden></p>
+        <div class="terms-accept" id="project-terms-wrap" hidden>
+          <label class="checkline" for="project-terms">
+            <input type="checkbox" id="project-terms" autocomplete="off" aria-describedby="project-form-error">
+            <span>I have read and accept the Terms &amp; Limitation of Liability (version 2027-01-02).</span>
+          </label>
+          <button class="link-btn" type="button" id="btn-project-terms-link">Read the full terms</button>
+        </div>
+        <p class="form-error" id="project-form-error" role="alert" hidden></p>
         <div class="modal-actions">
           <button class="btn" type="button" data-close-modal>Cancel</button>
           <button class="btn btn-primary" type="submit" id="project-save">Save project</button>
@@ -715,7 +736,8 @@
         <h2 id="pro-modal-title">CertiForm Pro</h2>
         <button class="icon-btn" type="button" data-close-modal aria-label="Close">×</button>
       </div>
-      <p class="modal-context" id="pro-context">Free includes 1 project, 5 workers and 4 saved payroll weeks. Pro removes the limits and adds CSV import and bulk copy from any saved week.</p>
+      <p class="pro-renewal-note" id="pro-renewal-note">Subscriptions renew automatically at the price shown ($<span data-cfg="price-monthly">9</span>/month or $<span data-cfg="price-annual">69</span>/year) until you cancel — cancel any time in Gumroad. We refund a payment (the first payment or a renewal) if you ask within <span data-cfg="refund-days">14</span> days of that payment. By continuing you also accept the <button type="button" class="link-btn" id="btn-pro-terms-link">Terms &amp; Limitation of Liability</button> (also linked in the footer).</p>
+      <p class="modal-context" id="pro-context">Free includes 1 project, 5 workers and 4 saved payroll weeks. Pro raises the limits to up to 200 projects, 2,000 workers and 2,000 saved payroll weeks, and adds CSV import and bulk copy from any saved week.</p>
       <div class="modal-pricing">
         <div class="price-box">
           <span class="price-name">Monthly</span>
@@ -759,6 +781,41 @@
       <div class="modal-actions">
         <button class="btn" type="button" id="confirm-cancel">Cancel</button>
         <button class="btn btn-primary" type="button" id="confirm-ok">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Terms & limitation of liability -->
+  <div class="modal-overlay" id="modal-terms" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="terms-modal-title">
+      <div class="modal-head">
+        <h2 id="terms-modal-title">Terms &amp; Limitation of Liability</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Close">×</button>
+      </div>
+      <div class="terms-body">
+        <p class="terms-lede">Plain-language terms. By adding your first project and ticking the acceptance box, or by pressing “I accept” in this window, you accept the terms below. The version you accepted and the time are recorded in this browser.</p>
+        <h3>1. What CertiForm is — and is not</h3>
+        <p>CertiForm is provided <strong>“as is” and “as available”</strong> as a local-storage form-preparation utility that lays out the figures you enter on a print or PDF copy of DOL Form WH-347 and a draft Statement of Compliance. It is <strong>not</strong> a lawyer, accountant, payroll provider, or U.S. Department of Labor or contracting-agency compliance advisor, and nothing in it is legal, tax, payroll, or compliance advice. CertiForm is not affiliated with, endorsed by, or approved by the U.S. Department of Labor or any contracting agency. The licence is for one person, non-transferable, for use on your own browsers: do not resell it or share licence keys.</p>
+        <h3>2. No certification, submission or compliance determination</h3>
+        <p>Calculations, warnings, blocking issues and the draft Statement of Compliance are produced only from what you enter. “Ready to certify” means only that this app found no blocking issue in your entries — it is not a determination that the payroll is correct, complete, or compliant with the Davis-Bacon Act, the Contract Work Hours and Safety Standards Act, a wage determination, any regulation or any contract, and it is not a certification. Certifying and submitting the form, and every figure on it, remain your responsibility. Verify against the current DOL Form WH-347, the contract's wage determination, your payroll records and your contracting agency before submitting.</p>
+        <h3>3. Warranty disclaimer</h3>
+        <p><strong>TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, CERTIFORM IS PROVIDED “AS IS” AND “AS AVAILABLE” WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, AND THE SELLER DISCLAIMS ALL IMPLIED WARRANTIES, INCLUDING MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE.</strong> Without limiting that sentence: no warranty is made that CertiForm is fit for any agency's certified-payroll requirement, that its rates, formulas, fringe-benefit or overtime rules are correct for your contract or wage determination, or that its output is accurate or complete. Some jurisdictions do not allow the exclusion of implied warranties, so part of this section may not apply to you.</p>
+        <h3>4. Limitation of liability</h3>
+        <p><strong>To the maximum extent permitted by applicable law, the seller is not liable for any indirect, incidental, special, consequential, exemplary or punitive damages, or for missed deadlines, fines, penalties, withheld payments, contract breaches, prevailing-wage findings, debarment or enforcement actions, or lost or corrupted data. The seller's maximum aggregate liability for any claim relating to CertiForm is limited to the amount you actually paid for CertiForm in the 12 months before the claim, excluding amounts refunded (which is $0 for free use).</strong> Nothing in these terms limits liability for fraud, gross negligence, willful misconduct, or any liability that cannot be limited by law.</p>
+        <h3>5. Your responsibilities</h3>
+        <p>Your business details, projects, workers, payroll weeks and plan status are stored only in your browser on your device; there is no server, account, or synced copy. You are responsible for exporting JSON backups and keeping them safe, for keeping the payroll records the law requires you to keep, for the accuracy of every entry (including overtime owed for hours you worked elsewhere in the week and the annualized fringe credit), and for confirming all rates, classifications, deductions and deadlines with your payroll records, the contract's wage determination and your contracting agency.</p>
+        <h3>6. Refunds</h3>
+        <p>Gumroad processes the sale as merchant of record. We refund a payment — the first payment or a renewal — if you ask within <span data-cfg="refund-days">14</span> days of that payment. Email <a id="link-support-terms" href="#">support</a> with your request, and we process it through Gumroad. A refund ends Pro access and cancels future renewals. This is the same <span data-cfg="refund-days">14</span>-day refund policy shown in the Help tab and in the purchase dialog.</p>
+        <h3>7. Privacy</h3>
+        <p>CertiForm runs no application server, no analytics and no tracking. Your records stay in this browser. The static host that serves this page (for example GitHub Pages) may log standard request data such as your IP address. License verification sends your license key and normal connection data to Gumroad (api.gumroad.com); the key is stored in this browser so it can be rechecked about once a week, and the purchase email that Gumroad returns is not stored. Support email you send us is used only to answer you.</p>
+        <h3>8. Acceptance, severability and consumer rights</h3>
+        <p>By adding your first project and ticking the acceptance box, or by pressing “I accept” in this window, you accept these terms. If any part of these terms is unenforceable, the rest stays in effect. These terms do not limit or exclude any rights or remedies you have under consumer protection laws that cannot be waived. This text is written for transparency and is not legal advice — if you need advice about these terms, consult your own counsel.</p>
+        <p class="hint">Last updated: 2027-01-02.</p>
+      </div>
+      <div class="modal-actions">
+        <span class="spacer"></span>
+        <button class="btn btn-primary" type="button" id="btn-terms-accept">I accept the Terms &amp; Limitation of Liability</button>
+        <button class="btn" type="button" data-close-modal>Close</button>
       </div>
     </div>
   </div>
