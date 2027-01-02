@@ -1,0 +1,797 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TapProof — Worksheet &amp; Reminders for Small Water Systems (sampling, daily log, CCR draft worksheet)</title>
+  <meta name="description" content="TapProof is a local worksheet and calendar reminder aid for small U.S. community water systems: sampling schedule, daily chlorine/pH log, monthly operating report summary, and a draft Consumer Confidence Report worksheet. Not a certified operator, lab, or compliance advisor.">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.gumroad.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='5' fill='%230b4f78'/%3E%3Cpath d='M13 5.5c2.8 3.6 4.6 6 4.6 8.4a4.6 4.6 0 1 1-9.2 0c0-2.4 1.8-4.8 4.6-8.4z' fill='%23ffffff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header no-print">
+    <div class="header-inner">
+      <div class="brand">
+        <svg class="brand-mark" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <rect width="26" height="26" rx="5" fill="#0b4f78"></rect>
+          <path d="M13 5.5c2.8 3.6 4.6 6 4.6 8.4a4.6 4.6 0 1 1-9.2 0c0-2.4 1.8-4.8 4.6-8.4z" fill="#ffffff"></path>
+        </svg>
+        <span class="brand-name">TapProof</span>
+        <span class="brand-sub">worksheet &amp; reminders</span>
+      </div>
+
+      <nav class="tabs" role="tablist" aria-label="Sections">
+        <button class="tab" type="button" role="tab" id="tabbtn-dashboard" data-tab="dashboard" aria-controls="panel-dashboard" aria-selected="true">Dashboard</button>
+        <button class="tab" type="button" role="tab" id="tabbtn-samples" data-tab="samples" aria-controls="panel-samples" aria-selected="false">Sampling</button>
+        <button class="tab" type="button" role="tab" id="tabbtn-log" data-tab="log" aria-controls="panel-log" aria-selected="false">Daily log</button>
+        <button class="tab" type="button" role="tab" id="tabbtn-mor" data-tab="mor" aria-controls="panel-mor" aria-selected="false">MOR worksheet</button>
+        <button class="tab" type="button" role="tab" id="tabbtn-ccr" data-tab="ccr" aria-controls="panel-ccr" aria-selected="false">CCR draft</button>
+        <button class="tab" type="button" role="tab" id="tabbtn-systems" data-tab="systems" aria-controls="panel-systems" aria-selected="false">Water system</button>
+        <button class="tab" type="button" role="tab" id="tabbtn-backup" data-tab="backup" aria-controls="panel-backup" aria-selected="false">Backup</button>
+        <button class="tab" type="button" role="tab" id="tabbtn-help" data-tab="help" aria-controls="panel-help" aria-selected="false">Help</button>
+      </nav>
+
+      <button class="plan-pill" type="button" id="plan-pill" title="Plan on this browser — click to open TapProof Pro">Free plan</button>
+    </div>
+  </header>
+
+  <div class="demo-banner no-print" id="demo-banner" hidden>
+    <div class="demo-banner-inner">
+      <p><strong>Sample data — not a real record.</strong> You are viewing a fictional example water system. Changes here are not saved to your browser, exports are stamped SAMPLE DATA, and your own records are never touched.</p>
+      <button class="btn btn-primary btn-sm" type="button" id="btn-exit-demo">Exit sample data</button>
+    </div>
+  </div>
+
+  <div class="app-banner app-banner-danger no-print" id="conflict-banner" role="alert" hidden>
+    <div class="app-banner-inner">
+      <span id="conflict-text">This water system file was changed in another tab or window. Saving is paused so nothing is overwritten.</span>
+      <span class="btn-row">
+        <button class="btn btn-sm" type="button" id="btn-conflict-backup">Download this tab's backup</button>
+        <button class="btn btn-sm" type="button" id="btn-reload-conflict">Reload this tab</button>
+      </span>
+    </div>
+  </div>
+
+  <div class="app-banner app-banner-neutral no-print" id="save-banner" role="alert" aria-live="assertive" hidden>
+    <div class="app-banner-inner">
+      <span id="save-banner-text">Changes could not be saved to this browser's storage.</span>
+      <span class="btn-row">
+        <button class="btn btn-sm" type="button" id="btn-save-banner-retry">Retry save</button>
+        <button class="btn btn-sm btn-primary" type="button" id="btn-save-banner-backup">Download backup now</button>
+      </span>
+    </div>
+  </div>
+
+  <div class="app-banner app-banner-danger no-print" id="storage-error-banner" role="alert" hidden>
+    <div class="app-banner-inner" id="storage-error-inner"></div>
+  </div>
+
+  <div class="corrupt-panel no-print" id="corrupt-panel" hidden>
+    <div class="corrupt-inner">
+      <h2>Saved data in this browser could not be read</h2>
+      <p id="corrupt-detail"></p>
+      <p>TapProof will not overwrite or replace that data on its own. Download a copy of the unreadable data first if you may want to recover it, or restore a TapProof backup file. Nothing is saved until you choose.</p>
+      <div class="btn-row">
+        <button class="btn" type="button" id="btn-corrupt-download">Download unreadable data</button>
+        <label class="btn file-btn">
+          Restore from backup…
+          <input type="file" id="corrupt-restore-file" accept="application/json,.json">
+        </label>
+        <button class="btn btn-danger" type="button" id="btn-corrupt-reset">Start fresh (replace unreadable data)</button>
+      </div>
+      <p class="form-error" id="corrupt-error" role="alert" hidden></p>
+    </div>
+  </div>
+
+  <main class="container" id="main">
+    <!-- ============================= DASHBOARD ============================= -->
+    <section class="tab-panel" id="panel-dashboard" role="tabpanel" aria-labelledby="tabbtn-dashboard">
+      <div class="panel-head">
+        <div>
+          <h1>Dashboard</h1>
+          <p class="lede">What is due next, what has been recorded, and where the gaps are — based only on the dates and values you enter.</p>
+        </div>
+      </div>
+      <div class="notice notice-strong" id="dash-disclaimer">Worksheet &amp; reminder aid only — NOT a certified water operator, accredited lab, or legal/compliance advisor. State primacy agency rules override federal defaults. Verify all limits, deadlines, and submissions directly with your state drinking water agency and certified lab reports.</div>
+      <div id="dash-body"></div>
+    </section>
+
+    <!-- ============================= SAMPLES ============================= -->
+    <section class="tab-panel" id="panel-samples" role="tabpanel" aria-labelledby="tabbtn-samples" hidden>
+      <div class="panel-head">
+        <div>
+          <h1>Sampling schedule</h1>
+          <p class="lede">Keep your recurring sample requirements, the last date collected, and the next due date in one list. Next due is calculated from the last collected date plus the frequency you choose — your state primacy agency sets your actual schedule.</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" type="button" id="btn-add-sample">Add sample requirement</button>
+          <button class="btn" type="button" id="btn-export-ics">Download .ics reminders</button>
+          <button class="btn" type="button" id="btn-samples-csv">Export CSV</button>
+        </div>
+      </div>
+      <div id="samples-body"></div>
+    </section>
+
+    <!-- ============================= DAILY LOG ============================= -->
+    <section class="tab-panel" id="panel-log" role="tabpanel" aria-labelledby="tabbtn-log" hidden>
+      <div class="panel-head">
+        <div>
+          <h1>Daily log</h1>
+          <p class="lede">One row per day: free and total chlorine, pH, and optional turbidity and gallons. Values outside your alert thresholds get a flag — a flag is a prompt to check, not a violation finding.</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" type="button" id="btn-add-log">Log a day</button>
+        </div>
+      </div>
+      <div class="card toolbar-card">
+        <label class="inline-field">
+          <span>Month</span>
+          <input type="month" id="log-month">
+        </label>
+        <button class="btn btn-sm" type="button" id="btn-log-csv">Export month CSV</button>
+      </div>
+      <div id="log-body"></div>
+    </section>
+
+    <!-- ============================= MOR ============================= -->
+    <section class="tab-panel" id="panel-mor" role="tabpanel" aria-labelledby="tabbtn-mor" hidden>
+      <div class="panel-head">
+        <div>
+          <h1>Monthly operating report worksheet</h1>
+          <p class="lede">A month summary to transcribe onto your state's operating report form: min, max and average of recorded readings, days with no entry, and a CSV export. Missing days are never averaged as zero.</p>
+        </div>
+      </div>
+      <div class="card toolbar-card">
+        <label class="inline-field">
+          <span>Month</span>
+          <input type="month" id="mor-month">
+        </label>
+        <button class="btn btn-sm" type="button" id="btn-mor-csv">Export MOR worksheet CSV</button>
+      </div>
+      <div id="mor-body"></div>
+    </section>
+
+    <!-- ============================= CCR ============================= -->
+    <section class="tab-panel" id="panel-ccr" role="tabpanel" aria-labelledby="tabbtn-ccr" hidden>
+      <div class="panel-head">
+        <div>
+          <h1>Consumer Confidence Report draft</h1>
+          <p class="lede">For community water systems (CWS): assemble a draft summary of system information and detected contaminants, track the delivery and certification dates, and print a clearly stamped DRAFT worksheet. It is not an official CCR.</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" type="button" id="btn-ccr-preview">Preview &amp; print CCR draft</button>
+          <button class="btn" type="button" id="btn-ccr-pull">Pull from sampling records</button>
+          <button class="btn" type="button" id="btn-ccr-add">Add contaminant row</button>
+        </div>
+      </div>
+      <div class="card toolbar-card">
+        <label class="inline-field">
+          <span>Reporting year</span>
+          <select id="ccr-year"></select>
+        </label>
+        <label class="inline-field">
+          <span>Report delivered on (optional)</span>
+          <input type="date" id="ccr-delivered">
+        </label>
+        <label class="inline-field">
+          <span>Certification submitted on (optional)</span>
+          <input type="date" id="ccr-certified">
+        </label>
+      </div>
+      <div id="ccr-body"></div>
+    </section>
+
+    <!-- ============================= SYSTEMS ============================= -->
+    <section class="tab-panel" id="panel-systems" role="tabpanel" aria-labelledby="tabbtn-systems" hidden>
+      <div class="panel-head">
+        <div>
+          <h1>Water system</h1>
+          <p class="lede">The system profile, your editable alert thresholds and deadline defaults. The Free plan covers 1 water system in full. Pro removes the 1-system limit (one browser file holds up to 100 water systems; browser storage limits apply).</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" type="button" id="btn-add-system">Add water system</button>
+        </div>
+      </div>
+      <div id="systems-body"></div>
+    </section>
+
+    <!-- ============================= BACKUP ============================= -->
+    <section class="tab-panel" id="panel-backup" role="tabpanel" aria-labelledby="tabbtn-backup" hidden>
+      <div class="panel-head">
+        <div>
+          <h1>Backup &amp; data</h1>
+          <p class="lede">Everything is stored only in this browser on this device. Download a JSON backup regularly — clearing browser data, changing devices, or using another browser will not carry your records with it.</p>
+        </div>
+      </div>
+      <div id="backup-demo-note"></div>
+      <div class="backup-grid">
+        <div class="card">
+          <h2>Backup file (JSON)</h2>
+          <p>One file with your water systems, sampling schedule, result history, daily logs and their edit history, CCR worksheet rows and deadline records. Pro status and your license key are <strong>not</strong> included in a backup, and restoring never changes the Pro status on this browser. Restore validates the whole file before anything is replaced, and asks for confirmation.</p>
+          <div class="btn-row">
+            <button class="btn btn-primary" type="button" id="btn-backup-download">Download backup (JSON)</button>
+            <label class="btn file-btn" id="restore-label">
+              Restore from backup…
+              <input type="file" id="restore-file" accept="application/json,.json">
+            </label>
+          </div>
+          <div class="backup-status" id="backup-status" hidden></div>
+          <p class="storage-usage" id="storage-usage"></p>
+        </div>
+        <div class="card">
+          <h2>Spreadsheets (CSV)</h2>
+          <p>Export the active system's sampling schedule, result history, CCR worksheet rows and every daily log entry. Month-level MOR worksheets are exported from the MOR tab. CSV cells are quoted; if a spreadsheet turns a lab ID such as 000123 into a number, import the file as text.</p>
+          <div class="btn-row">
+            <button class="btn" type="button" id="btn-backup-samples-csv">Export sampling schedule (CSV)</button>
+            <button class="btn" type="button" id="btn-backup-results-csv">Export result history (CSV)</button>
+            <button class="btn" type="button" id="btn-backup-ccr-csv">Export CCR rows (CSV)</button>
+            <button class="btn" type="button" id="btn-backup-logs-csv">Export all daily logs (CSV)</button>
+          </div>
+        </div>
+        <div class="card card-danger-zone">
+          <h2>Delete data in this browser</h2>
+          <p>Removes every water system, sample, daily log, CCR row and your Pro status from this browser. This cannot be undone. Download a backup first.</p>
+          <button class="btn btn-danger" type="button" id="btn-clear-all">Delete all data in this browser</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= HELP ============================= -->
+    <section class="tab-panel" id="panel-help" role="tabpanel" aria-labelledby="tabbtn-help" hidden>
+      <div class="panel-head">
+        <div>
+          <h1>Help, plans &amp; terms</h1>
+          <p class="lede">TapProof is a local worksheet and calendar reminder aid. It does not decide whether your water system is in compliance.</p>
+        </div>
+      </div>
+      <div class="help-grid">
+        <div class="card prose">
+          <h2>How TapProof works</h2>
+          <ol>
+            <li><strong>Water system</strong> — name, PWS ID, state, system type, population served, source, contact, your alert thresholds and deadline defaults.</li>
+            <li><strong>Sampling schedule</strong> — one row per recurring sample: analyte, frequency, last collected date, lab, sample ID and result. The frequency is never pre-filled: choose the interval on your state monitoring schedule (monthly, quarterly, every 6 months, annual, every 3 years, or a custom number of months). A 3-year interval is reduced monitoring and needs your state's written approval (tick the confirmation and add the reference). Next due = last collected + frequency, or a manual override. Each result you record or change is also appended to a result history, so an earlier Present/Fail is never overwritten.</li>
+            <li><strong>Daily log</strong> — free chlorine, total chlorine, pH, optional turbidity and gallons, collector initials and notes. Enter only what was measured: any one reading is enough, blank fields stay blank (never zero), and each edit keeps the earlier values.</li>
+            <li><strong>MOR worksheet</strong> — for a chosen month: days elapsed, days recorded, missing days, and min / max / average of the readings that were recorded. Export CSV to transcribe onto your state's form.</li>
+            <li><strong>CCR draft</strong> — for community water systems: a draft sheet with your system information and contaminant rows, plus a tracker for the delivery and certification dates. Federal default (40 CFR 141.155, as revised; compliance from January 1, 2027): deliver the previous year's report by July 1 and certify no later than 10 days after the delivery date (July 11); states may differ. Print it, then verify every value against certified lab reports and your state's CCR template.</li>
+            <li><strong>.ics reminders</strong> — download calendar reminders with 30, 14 and 7-day alarms for every sample due date in the next 12 months (plus one OVERDUE reminder dated today for anything already past due), MOR due dates and CCR dates. Some calendar apps ignore .ics alarms — open one imported event to check.</li>
+          </ol>
+
+          <h2>What the status labels mean</h2>
+          <table class="plain-table">
+            <thead><tr><th>Label</th><th>What it means (and what it does not)</th></tr></thead>
+            <tbody>
+              <tr><td><span class="badge badge-ok">On schedule</span></td><td>The next due date is more than 14 days away, based on the dates you entered.</td></tr>
+              <tr><td><span class="badge badge-warn">Due soon</span></td><td>The next due date is 14 or fewer days away.</td></tr>
+              <tr><td><span class="badge badge-danger">Overdue</span></td><td>The next due date has passed, or no collection date is on record. A sample collected late still shows how many days after the prior due date it was collected.</td></tr>
+              <tr><td><span class="badge badge-warn">Result outstanding</span></td><td>The result is still marked pending 30 or more days after collection. Contact your lab for the result.</td></tr>
+              <tr><td><span class="badge badge-danger">Action needed</span></td><td>You recorded the result as Present/Fail, or a plain numeric nitrate, TTHM or lead entry is at or above the preset federal MCL / Action Level reminder. Federal rules can require repeat or confirmation samples within 24 hours of being notified — contact your state drinking water agency or your operator today, including after hours, and follow your state's repeat-sampling and assessment rules. TapProof does not give legal, medical or operational instructions.</td></tr>
+            </tbody>
+          </table>
+          <p class="hint">These labels describe only the dates and results you entered. They are not a determination of regulatory compliance.</p>
+
+          <h2>Data safety</h2>
+          <ul>
+            <li>Data stays in this browser. There is no server, account or synced copy.</li>
+            <li>If saved data is unreadable, TapProof never overwrites it automatically: you can download the raw data first.</li>
+            <li>If the same file is open in two tabs, saving is paused in the stale tab so one tab cannot overwrite the other.</li>
+            <li>Sample data is shown in memory only, is stamped SAMPLE DATA on every export, and cannot be restored as your real file.</li>
+          </ul>
+        </div>
+
+        <div>
+          <div class="card">
+            <h2>Free and Pro</h2>
+            <table class="plain-table">
+              <thead><tr><th></th><th>Free</th><th>Pro</th></tr></thead>
+              <tbody>
+                <tr><td>Water systems (per browser file)</td><td>1, in full: add and edit records</td><td>1-system limit removed — up to 100 water systems in one file, every system editable</td></tr>
+                <tr><td>Sampling schedule, daily log, MOR worksheet, CCR draft print, .ics reminders, JSON backup/restore, CSV export</td><td>Yes, for your 1 system</td><td>Yes, for every system</td></tr>
+                <tr><td>Reading, printing and CSV export of any system in the file</td><td>Yes, always (further systems stay readable but read-only)</td><td>Yes</td></tr>
+                <tr><td>Storage limits</td><td colspan="2">One browser file can hold up to 100 water systems, 2,000 sample rows, 20,000 result records, 20,000 daily log entries and 1,000 CCR rows. Browser storage limits apply.</td></tr>
+              </tbody>
+            </table>
+            <p class="price-line"><strong>$<span data-cfg="price-monthly">9</span> / month</strong> or <strong>$<span data-cfg="price-annual">59</span> / year</strong> (USD). Subscriptions renew automatically until you cancel in Gumroad. We refund a payment (first payment or renewal) if you ask within <span data-cfg="refund-days">14</span> days of that payment — email <a id="link-support-help" href="#">support</a>.</p>
+            <button class="btn btn-primary" type="button" id="btn-open-pro-help">See TapProof Pro</button>
+          </div>
+          <div class="card">
+            <h2>Sample data</h2>
+            <p>Explore every screen with one fictional example community water system. Sample data is in memory only and is never written over your own records.</p>
+            <button class="btn" type="button" id="btn-view-demo">View sample data</button>
+          </div>
+          <div class="card">
+            <h2>Terms &amp; limitation of liability</h2>
+            <p>Plain-language terms: as-is worksheet aid, implied warranties (including merchantability and fitness) disclaimed, liability capped at what you paid in the last 12 months, 14-day refund, privacy note, and your responsibility to verify everything with your state and lab. You accept them with a checkbox when you add your first water system.</p>
+            <button class="btn" type="button" id="btn-open-terms-help">Read terms &amp; limitation of liability</button>
+          </div>
+          <div class="card">
+            <h2>Support</h2>
+            <p>Questions, bug reports or refund requests: <a id="link-support-card" href="#">support</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer no-print">
+    <div class="container footer-inner">
+      <p class="disclaimer" id="footer-disclaimer">Worksheet &amp; reminder aid only — NOT a certified water operator, accredited lab, or legal/compliance advisor. State primacy agency rules override federal defaults. Verify all limits, deadlines, and submissions directly with your state drinking water agency and certified lab reports.</p>
+      <p class="footer-meta">No account, no server: your records stay in this browser. <button class="link-btn" type="button" id="btn-open-terms">Terms &amp; limitation of liability</button> · Support: <a id="link-support-footer" href="#">support</a></p>
+    </div>
+  </footer>
+
+  <!-- ============================= PRINT OVERLAY ============================= -->
+  <div class="print-overlay" id="print-overlay" hidden>
+    <div class="print-toolbar no-print">
+      <div>
+        <strong id="print-overlay-title">CCR draft preview</strong>
+        <span class="print-overlay-note" id="print-overlay-note"></span>
+      </div>
+      <div class="btn-row">
+        <button class="btn" type="button" id="btn-close-preview">Close preview</button>
+        <button class="btn btn-primary" type="button" id="btn-do-print">Print / Save as PDF</button>
+      </div>
+    </div>
+    <div class="print-overlay-pages" id="print-overlay-pages"></div>
+  </div>
+
+  <!-- Print-only root: shown in @media print while body.printing is set -->
+  <div id="print-region" aria-hidden="true"></div>
+
+  <!-- ============================= MODALS ============================= -->
+
+  <!-- Water system -->
+  <div class="modal-overlay" id="modal-system" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="system-modal-title">
+      <div class="modal-head">
+        <h2 id="system-modal-title">Add water system</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Close">×</button>
+      </div>
+      <p class="modal-context" id="system-modal-context"></p>
+      <form id="system-form" novalidate>
+        <div class="field-row">
+          <div class="field">
+            <label for="sys-name">Water system name</label>
+            <input type="text" id="sys-name" maxlength="120" autocomplete="off" placeholder="e.g., Cedar Ridge Mobile Home Park">
+          </div>
+          <div class="field">
+            <label for="sys-pwsid">PWS ID (optional)</label>
+            <input type="text" id="sys-pwsid" maxlength="30" autocomplete="off" placeholder="e.g., OH1234567">
+          </div>
+        </div>
+        <div class="field-row three">
+          <div class="field">
+            <label for="sys-state">State</label>
+            <select id="sys-state"></select>
+          </div>
+          <div class="field">
+            <label for="sys-type">System type</label>
+            <select id="sys-type">
+              <option value="CWS">Community Water System (CWS)</option>
+              <option value="NTNCWS">Non-Transient Non-Community (NTNCWS)</option>
+              <option value="TNCWS">Transient Non-Community (TNCWS)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sys-source">Primary source</label>
+            <select id="sys-source">
+              <option value="GW">Ground water</option>
+              <option value="SW">Surface water</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row three">
+          <div class="field">
+            <label for="sys-pop">Population served</label>
+            <input type="text" id="sys-pop" inputmode="numeric" autocomplete="off" placeholder="e.g., 64">
+          </div>
+          <div class="field">
+            <label for="sys-contact">Primary contact / operator</label>
+            <input type="text" id="sys-contact" maxlength="120" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="sys-phone">Phone (optional)</label>
+            <input type="text" id="sys-phone" maxlength="30" autocomplete="off">
+          </div>
+        </div>
+        <div class="field">
+          <label for="sys-notes">Notes</label>
+          <textarea id="sys-notes" rows="2" maxlength="1000" placeholder="Well, treatment, service area, anything you want to remember"></textarea>
+        </div>
+        <label class="checkline"><input type="checkbox" id="sys-disinfected" checked> <span>This system adds a disinfectant (chlorine readings are expected in the daily log)</span></label>
+        <p class="hint">Uncheck if the system does not disinfect — chlorine fields then stay optional and are not flagged. Surface water systems are outside this worksheet's default thresholds (see the warning shown on the dashboard).</p>
+        <div class="terms-accept" id="sys-terms-wrap" hidden>
+          <label class="checkline"><input type="checkbox" id="sys-terms-accept"> <span>I have read and accept the <button type="button" class="link-btn" id="btn-sys-terms-link">Terms &amp; limitation of liability</button>, and I understand TapProof is a worksheet and reminder aid — not a certified operator, lab, or compliance advisor.</span></label>
+        </div>
+
+        <fieldset class="boxed">
+          <legend>Daily log alert thresholds</legend>
+          <p class="hint">Editable alert thresholds — starting points only, not regulatory limits. State rules vary; confirm with your state. A value outside these ranges gets a flag, not a violation finding.</p>
+          <div class="field-row three">
+            <div class="field">
+              <label for="sys-fcl-min">Free chlorine min (mg/L)</label>
+              <input type="text" id="sys-fcl-min" inputmode="decimal" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="sys-fcl-max">Free chlorine max (mg/L)</label>
+              <input type="text" id="sys-fcl-max" inputmode="decimal" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="sys-turb-max">Turbidity warn above (NTU, blank = off)</label>
+              <input type="text" id="sys-turb-max" inputmode="decimal" autocomplete="off" placeholder="blank = no flag">
+            </div>
+          </div>
+          <div class="field-row three">
+            <div class="field">
+              <label for="sys-tcl-min">Total chlorine min (mg/L)</label>
+              <input type="text" id="sys-tcl-min" inputmode="decimal" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="sys-tcl-max">Total chlorine max (mg/L)</label>
+              <input type="text" id="sys-tcl-max" inputmode="decimal" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="sys-ph-min">pH min</label>
+              <input type="text" id="sys-ph-min" inputmode="decimal" autocomplete="off">
+            </div>
+          </div>
+          <div class="field-row three">
+            <div class="field">
+              <label for="sys-ph-max">pH max</label>
+              <input type="text" id="sys-ph-max" inputmode="decimal" autocomplete="off">
+            </div>
+            <div class="field"></div>
+            <div class="field"></div>
+          </div>
+        </fieldset>
+
+        <fieldset class="boxed">
+          <legend>Deadline defaults (editable — verify with your state)</legend>
+          <p class="hint">Federal CCR defaults (rules last checked 2027-01-02): deliver the previous year's report by July 1 and certify delivery to your state no later than 10 days after that date — July 11 (40 CFR 141.155(c), as revised in 2024; compliance from January 1, 2027). Earlier rules allowed three months. Systems serving 10,000 or more people deliver twice a year (July 1 and December 31) — this app only tracks the July 1 delivery. Your state may set earlier or different dates. MOR is a state report that not every state requires in this form; the due day is a starting point only.</p>
+          <div class="field-row three">
+            <div class="field">
+              <label for="sys-ccr-delivery">CCR delivery (MM-DD)</label>
+              <input type="text" id="sys-ccr-delivery" maxlength="5" autocomplete="off" placeholder="07-01">
+            </div>
+            <div class="field">
+              <label for="sys-ccr-cert">CCR certification (MM-DD)</label>
+              <input type="text" id="sys-ccr-cert" maxlength="5" autocomplete="off" placeholder="07-11">
+            </div>
+            <div class="field">
+              <label for="sys-mor-day">MOR due day (following month)</label>
+              <input type="text" id="sys-mor-day" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="10">
+            </div>
+          </div>
+        </fieldset>
+
+        <p class="form-error" id="system-form-error" role="alert" hidden></p>
+        <div class="modal-actions">
+          <button class="btn btn-danger-ghost" type="button" id="system-delete">Delete</button>
+          <span class="spacer"></span>
+          <button class="btn" type="button" data-close-modal>Cancel</button>
+          <button class="btn btn-primary" type="submit" id="system-save">Save water system</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Sample requirement -->
+  <div class="modal-overlay" id="modal-sample" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="sample-modal-title">
+      <div class="modal-head">
+        <h2 id="sample-modal-title">Add sample requirement</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Close">×</button>
+      </div>
+      <p class="modal-context" id="sample-modal-context"></p>
+      <form id="sample-form" novalidate>
+        <div class="field-row">
+          <div class="field">
+            <label for="sample-analyte">Sample / analyte</label>
+            <select id="sample-analyte"></select>
+          </div>
+          <div class="field">
+            <label for="sample-name">Display name</label>
+            <input type="text" id="sample-name" maxlength="120" autocomplete="off" placeholder="e.g., Total Coliform (RTCR)">
+          </div>
+        </div>
+        <div class="field-row three">
+          <div class="field">
+            <label for="sample-frequency">Frequency (from your state monitoring schedule)</label>
+            <select id="sample-frequency">
+              <option value="">Select frequency…</option>
+              <option value="monthly">Monthly</option>
+              <option value="quarterly">Quarterly (every 3 months)</option>
+              <option value="semiannual">Every 6 months (semiannual)</option>
+              <option value="annual">Annual (every 12 months)</option>
+              <option value="triennial">Every 3 years (reduced monitoring)</option>
+              <option value="custom">Custom (months)</option>
+            </select>
+          </div>
+          <div class="field" id="sample-custom-wrap" hidden>
+            <label for="sample-custom-months">Custom interval (months)</label>
+            <input type="text" id="sample-custom-months" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="e.g., 6">
+          </div>
+          <div class="field">
+            <label for="sample-unit">Unit (as reported)</label>
+            <input type="text" id="sample-unit" maxlength="30" autocomplete="off" placeholder="e.g., mg/L, µg/L, NTU">
+          </div>
+        </div>
+        <div id="sample-reduced-wrap" hidden>
+          <label class="checkline"><input type="checkbox" id="sample-reduced-approved"> <span>Reduced (3-year) monitoring — my state approved this schedule in writing</span></label>
+          <div class="field">
+            <label for="sample-schedule-ref">State approval / schedule reference (optional, e.g., letter or schedule date)</label>
+            <input type="text" id="sample-schedule-ref" maxlength="120" autocomplete="off">
+          </div>
+          <p class="hint">3-year (reduced) monitoring is only available to systems that qualify and are approved by their state in writing (for lead &amp; copper the standard schedule is every 6 months). Reduced monitoring may also be limited to certain months — confirm the sampling window with your state.</p>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="sample-last">Last collected (optional)</label>
+            <input type="date" id="sample-last">
+          </div>
+          <div class="field">
+            <label for="sample-next-override">Next due — manual override (optional)</label>
+            <input type="date" id="sample-next-override">
+          </div>
+        </div>
+        <p class="hint" id="sample-next-hint"></p>
+        <div class="field-row">
+          <div class="field">
+            <label for="sample-lab">Lab name (optional)</label>
+            <input type="text" id="sample-lab" maxlength="120" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="sample-id">Lab sample ID (optional)</label>
+            <input type="text" id="sample-id" maxlength="60" autocomplete="off">
+          </div>
+        </div>
+        <div class="field-row three">
+          <div class="field">
+            <label for="sample-result">Result</label>
+            <select id="sample-result">
+              <option value="pending">Pending — no result yet</option>
+              <option value="pass">Absent / Pass</option>
+              <option value="fail">Present / Fail</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sample-value">Lab result value (optional, as reported)</label>
+            <input type="text" id="sample-value" maxlength="40" autocomplete="off" placeholder="e.g., 1.20 or &lt;0.5">
+          </div>
+          <div class="field">
+            <label for="sample-notes">Notes (optional)</label>
+            <input type="text" id="sample-notes" maxlength="500" autocomplete="off">
+          </div>
+        </div>
+        <p class="hint">Enter results exactly as they appear on the certified lab report — significant digits and qualifiers such as 1.20 or &lt;0.5 are kept as typed. TapProof does not decide compliance. The only value reminder is a preset flag for plain numeric nitrate (≥ 10), TTHM (≥ 80) and lead (≥ 15) entries; verify against the lab report. Saving a changed result keeps the earlier result in the history below rather than overwriting it.</p>
+        <div class="history-box" id="sample-history" hidden></div>
+        <p class="form-error" id="sample-form-error" role="alert" hidden></p>
+        <div class="modal-actions">
+          <button class="btn btn-danger-ghost" type="button" id="sample-delete">Delete</button>
+          <span class="spacer"></span>
+          <button class="btn" type="button" data-close-modal>Cancel</button>
+          <button class="btn btn-primary" type="submit" id="sample-save">Save sample</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Daily log entry -->
+  <div class="modal-overlay" id="modal-log" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="log-modal-title">
+      <div class="modal-head">
+        <h2 id="log-modal-title">Log a day</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Close">×</button>
+      </div>
+      <p class="modal-context" id="log-modal-context"></p>
+      <form id="log-form" novalidate>
+        <div class="field-row">
+          <div class="field">
+            <label for="log-date">Date</label>
+            <input type="date" id="log-date">
+          </div>
+          <div class="field">
+            <label for="log-collector">Collector initials</label>
+            <input type="text" id="log-collector" maxlength="20" autocomplete="off" placeholder="e.g., J.D.">
+          </div>
+        </div>
+        <div class="field-row three">
+          <div class="field">
+            <label for="log-fcl">Free chlorine (mg/L) — optional</label>
+            <input type="text" id="log-fcl" inputmode="decimal" autocomplete="off" placeholder="e.g., 0.6">
+          </div>
+          <div class="field">
+            <label for="log-tcl">Total chlorine (mg/L) — optional</label>
+            <input type="text" id="log-tcl" inputmode="decimal" autocomplete="off" placeholder="e.g., 0.8">
+          </div>
+          <div class="field">
+            <label for="log-ph">pH — optional</label>
+            <input type="text" id="log-ph" inputmode="decimal" autocomplete="off" placeholder="e.g., 7.4">
+          </div>
+        </div>
+        <div class="field-row three">
+          <div class="field">
+            <label for="log-turb">Turbidity (NTU, optional)</label>
+            <input type="text" id="log-turb" inputmode="decimal" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="log-gallons">Gallons pumped (optional)</label>
+            <input type="text" id="log-gallons" inputmode="decimal" autocomplete="off">
+          </div>
+          <div class="field"></div>
+        </div>
+        <div class="field">
+          <label for="log-notes">Notes (optional)</label>
+          <input type="text" id="log-notes" maxlength="500" autocomplete="off">
+        </div>
+        <p class="hint">Enter at least one measured reading — any single field is enough. Leave a field blank if it was not measured (blank is never treated as zero) and the values are kept exactly as typed. Gallons: enter the gallons pumped that day; if your meter is cumulative, subtract the previous reading. Free chlorine cannot exceed total chlorine — if it does, a "check readings" flag is shown and no outcome is concluded. Threshold flags use your system's alert ranges and are not regulatory findings. Saving an edit keeps the earlier values below.</p>
+        <div class="history-box" id="log-history" hidden></div>
+        <p class="form-error" id="log-form-error" role="alert" hidden></p>
+        <div class="modal-actions">
+          <button class="btn btn-danger-ghost" type="button" id="log-delete">Delete</button>
+          <span class="spacer"></span>
+          <button class="btn" type="button" data-close-modal>Cancel</button>
+          <button class="btn btn-primary" type="submit" id="log-save">Save entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CCR contaminant row -->
+  <div class="modal-overlay" id="modal-ccr-row" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="ccrrow-modal-title">
+      <div class="modal-head">
+        <h2 id="ccrrow-modal-title">Add contaminant row</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Close">×</button>
+      </div>
+      <p class="modal-context" id="ccrrow-modal-context"></p>
+      <form id="ccrrow-form" novalidate>
+        <div class="field-row">
+          <div class="field">
+            <label for="ccr-contaminant">Contaminant</label>
+            <input type="text" id="ccr-contaminant" maxlength="120" autocomplete="off" placeholder="e.g., Nitrate">
+          </div>
+          <div class="field">
+            <label for="ccr-source">Likely source of contamination</label>
+            <input type="text" id="ccr-source" maxlength="200" autocomplete="off" placeholder="e.g., Runoff from fertilizer use">
+          </div>
+        </div>
+        <div class="field-row three">
+          <div class="field">
+            <label for="ccr-mcl">MCL / MRDL</label>
+            <input type="text" id="ccr-mcl" maxlength="60" autocomplete="off" placeholder="e.g., 10 mg/L as N">
+          </div>
+          <div class="field">
+            <label for="ccr-mclg">MCLG / MRDLG</label>
+            <input type="text" id="ccr-mclg" maxlength="60" autocomplete="off" placeholder="e.g., 10 mg/L as N">
+          </div>
+          <div class="field">
+            <label for="ccr-level">Level detected</label>
+            <input type="text" id="ccr-level" maxlength="60" autocomplete="off" placeholder="e.g., 1.2 mg/L as N">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="ccr-range">Range of detections</label>
+            <input type="text" id="ccr-range" maxlength="60" autocomplete="off" placeholder="e.g., n.d. – 1.2">
+          </div>
+          <div class="field">
+            <label for="ccr-violation">Violation (Y/N)</label>
+            <select id="ccr-violation">
+              <option value="">Not verified yet — prints NOT VERIFIED</option>
+              <option value="N">N — no violation recorded</option>
+              <option value="Y">Y — violation recorded</option>
+            </select>
+          </div>
+        </div>
+        <p class="hint">Copy these values from the certified lab report and your state's CCR template. Enter MCL/MCLG exactly as your state lists them. Lead &amp; Copper: enter the 90th percentile level with the number of sites above the Action Level and the range. TTHM / HAA5: enter the locational running annual average (LRAA). TapProof does not check these numbers.</p>
+        <p class="form-error" id="ccrrow-form-error" role="alert" hidden></p>
+        <div class="modal-actions">
+          <button class="btn btn-danger-ghost" type="button" id="ccrrow-delete">Delete</button>
+          <span class="spacer"></span>
+          <button class="btn" type="button" data-close-modal>Cancel</button>
+          <button class="btn btn-primary" type="submit" id="ccrrow-save">Save row</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Pro / upgrade -->
+  <div class="modal-overlay" id="modal-pro" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pro-modal-title">
+      <div class="modal-head">
+        <h2 id="pro-modal-title">TapProof Pro</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Close">×</button>
+      </div>
+      <p class="modal-context" id="pro-context">Free covers 1 water system in full. Pro removes the 1-system limit — parks, wells or HOAs — with every feature included for each system. One browser file holds up to 100 water systems.</p>
+      <div class="modal-pricing">
+        <div class="price-box">
+          <span class="price-name">Monthly</span>
+          <span class="price-value">$<span data-cfg="price-monthly">9</span><span class="price-per">/month</span></span>
+          <button class="btn btn-primary" type="button" id="btn-checkout-monthly">Subscribe monthly</button>
+        </div>
+        <div class="price-box">
+          <span class="price-name">Yearly</span>
+          <span class="price-value">$<span data-cfg="price-annual">59</span><span class="price-per">/year</span></span>
+          <button class="btn btn-primary" type="button" id="btn-checkout-annual">Subscribe yearly</button>
+        </div>
+      </div>
+      <p class="notice" id="pro-unconfigured" hidden><strong>Payment setup pending.</strong> Online checkout opens here once the product is published. A license key cannot be verified until then.</p>
+      <p class="hint" id="pro-renewal-note">Subscriptions renew automatically at the price shown ($<span data-cfg="price-monthly">9</span>/month or $<span data-cfg="price-annual">59</span>/year) until you cancel — cancel any time in Gumroad. We refund a payment (first payment or renewal) if you ask within <span data-cfg="refund-days">14</span> days of that payment. By continuing you also accept the <button type="button" class="link-btn" id="btn-pro-terms-link">Terms &amp; limitation of liability</button> (also linked in the footer).</p>
+      <hr>
+      <div class="field">
+        <label for="pro-key">License key</label>
+        <input type="text" id="pro-key" maxlength="120" autocomplete="off" placeholder="Paste your Gumroad license key">
+        <div class="btn-row btn-row-top">
+          <button class="btn" type="button" id="btn-verify-license">Verify license key</button>
+          <button class="btn" type="button" id="btn-recheck-license" hidden>Recheck license with Gumroad</button>
+          <button class="btn btn-danger-ghost" type="button" id="btn-deactivate" hidden>Deactivate Pro on this browser</button>
+        </div>
+      </div>
+      <p class="notice" id="pro-message" hidden></p>
+      <p class="hint" id="pro-status"></p>
+      <p class="hint">License verification sends your license key to Gumroad (api.gumroad.com) and is rechecked about once a week; if Gumroad reports a refund, chargeback, cancellation or failed payment, Pro turns off. The key is stored in this browser only so it can be rechecked; the purchase email from Gumroad is not stored. There is no TapProof server, no analytics and no tracking. This is a client-side gate: it keeps the app honest for buyers but is not a cryptographic protection of the code.</p>
+      <div class="modal-actions">
+        <span class="spacer"></span>
+        <button class="btn" type="button" data-close-modal>Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Terms & limitation of liability -->
+  <div class="modal-overlay" id="modal-terms" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="terms-modal-title">
+      <div class="modal-head">
+        <h2 id="terms-modal-title">Terms &amp; Limitation of Liability</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Close">×</button>
+      </div>
+      <div class="prose terms-body">
+        <p class="terms-lede">Plain-language terms. By adding your first water system and ticking the acceptance box you accept the terms below. The version you accepted and the time are recorded in this browser.</p>
+        <h3>1. What TapProof is — and is not</h3>
+        <p>TapProof is provided <strong>“as is” and “as available”</strong> as a local-storage worksheet and calendar reminder aid. It is <strong>not</strong> a certified water operator, accredited laboratory, or legal or regulatory compliance advisor, and nothing in it is legal, engineering, medical, or regulatory advice. Deadlines, thresholds and status labels are editable starting points, and state primacy agency rules override federal defaults.</p>
+        <h3>2. No compliance determination</h3>
+        <p>Status labels, flags, averages, deadlines and the draft Consumer Confidence Report worksheet are calculated only from what you enter. They are not a determination that your water system is in compliance, and they may be incomplete or out of date. Verify all limits, deadlines, forms and submissions directly with your state drinking water agency and your certified lab reports.</p>
+        <h3>3. Warranty disclaimer</h3>
+        <p><strong>TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, TAPPROOF IS PROVIDED “AS IS” AND “AS AVAILABLE” WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, AND THE SELLER DISCLAIMS ALL IMPLIED WARRANTIES, INCLUDING MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE.</strong> Without limiting that sentence: no warranty is made that TapProof is fit for regulatory filing, that its default deadlines, thresholds or preset reminders are correct for your state, or that its output is accurate or complete. Some jurisdictions do not allow the exclusion of implied warranties, so part of this section may not apply to you.</p>
+        <h3>4. Limitation of liability</h3>
+        <p>To the maximum extent permitted by applicable law, the seller is not liable for any indirect, incidental, special, consequential, exemplary or punitive damages, or for missed deadlines, fines, penalties, enforcement actions, regulatory violations, or lost or corrupted data. The seller's maximum aggregate liability for any claim relating to TapProof is limited to the amount you actually paid for the software in the 12 months before the claim (which is $0 for free use). Some jurisdictions do not allow some of these limits, so parts of this section may not apply to you.</p>
+        <h3>5. Your responsibilities</h3>
+        <p>Your data is stored only in your browser on your device; there is no server, account, or synced copy. You are responsible for exporting JSON backups and keeping them safe, and for keeping any records your state requires you to keep. You are responsible for confirming every deadline, limit, result and submission with your state primacy agency and certified labs, and for reviewing this output with your certified operator where your state requires it.</p>
+        <h3>6. Refunds</h3>
+        <p>We refund a payment — the first payment or a renewal — if you ask within <span data-cfg="refund-days">14</span> days of that payment. Email <a id="link-support-terms" href="#">support</a> with your request, and we process it through Gumroad. This is the same <span data-cfg="refund-days">14</span>-day refund policy shown in the Help tab and in the purchase dialog.</p>
+        <h3>7. Privacy</h3>
+        <p>TapProof has no server, no analytics and no tracking. Your records stay in this browser. License verification sends your license key to Gumroad (api.gumroad.com); the key is stored in this browser so it can be rechecked about once a week, and the purchase email that Gumroad returns is not stored. Support email you send us is used only to answer you.</p>
+        <h3>8. Acceptance, severability and consumer rights</h3>
+        <p>By adding your first water system and ticking the acceptance box you accept these terms. If any part of these terms is unenforceable, the rest stays in effect. These terms do not limit or exclude any rights or remedies you have under consumer protection laws that cannot be waived. This text is written for transparency and is not legal advice — if you need advice about these terms, consult your own counsel.</p>
+        <p class="hint">Last updated: 2027-01-02.</p>
+      </div>
+      <div class="modal-actions">
+        <span class="spacer"></span>
+        <button class="btn btn-primary" type="button" data-close-modal>Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic confirm -->
+  <div class="modal-overlay" id="modal-confirm" hidden>
+    <div class="modal modal-narrow" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <div class="modal-head">
+        <h2 id="confirm-title">Confirm</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Close">×</button>
+      </div>
+      <p class="modal-context" id="confirm-message"></p>
+      <div class="modal-actions">
+        <button class="btn" type="button" id="confirm-cancel">Cancel</button>
+        <button class="btn btn-primary" type="button" id="confirm-ok">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-root" id="toast-root" aria-live="polite"></div>
+</body>
+</html>
