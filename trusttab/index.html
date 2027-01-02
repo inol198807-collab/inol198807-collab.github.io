@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TrustTab | IOLTA Trust Ledger &amp; Three-Way Reconciliation</title>
+  <meta name="description" content="Client trust ledger and monthly three-way reconciliation for solo and small US law firms. Integer-cent math, Rule 1.15 negative-balance protection, void-only audit trail, period locking and print-ready reconciliation reports. Local-only, no account.">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='5' fill='%2316304e'/%3E%3Cpath d='M6.5 9.5h13M13 9.5v9M9.5 18.5h7' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header no-print">
+    <div class="header-inner">
+      <div class="brand">
+        <svg class="brand-mark" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <rect width="26" height="26" rx="5" fill="#16304e"></rect>
+          <path d="M6.5 9.5h13M13 9.5v9M9.5 18.5h7" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"></path>
+        </svg>
+        <span class="brand-name">TrustTab</span>
+      </div>
+
+      <nav class="tabs" role="tablist" aria-label="Sections">
+        <button class="tab" type="button" role="tab" id="tabbtn-ledgers" data-tab="ledgers" aria-controls="panel-ledgers" aria-selected="true">Ledgers</button>
+        <button class="tab" type="button" role="tab" id="tabbtn-reconcile" data-tab="reconcile" aria-controls="panel-reconcile" aria-selected="false">Reconcile</button>
+        <button class="tab" type="button" role="tab" id="tabbtn-audit" data-tab="audit" aria-controls="panel-audit" aria-selected="false">Audit Log</button>
+        <button class="tab" type="button" role="tab" id="tabbtn-backup" data-tab="backup" aria-controls="panel-backup" aria-selected="false">Backup</button>
+        <button class="tab" type="button" role="tab" id="tabbtn-help" data-tab="help" aria-controls="panel-help" aria-selected="false">Help</button>
+      </nav>
+
+      <button class="plan-pill" type="button" id="plan-pill" title="Plan on this browser — click to open TrustTab Pro">Free plan</button>
+    </div>
+  </header>
+
+  <div class="demo-banner no-print" id="demo-banner" hidden>
+    <div class="demo-banner-inner">
+      <p><strong>Sample data.</strong> You are viewing 4 example client trust matters (Whitfield, Okafor, Raman, Becker). Changes here are not saved to your browser.</p>
+      <button class="btn btn-primary btn-sm" type="button" id="btn-start-blank">Start my ledger</button>
+    </div>
+  </div>
+
+  <div class="app-banners no-print">
+    <div class="app-banner app-banner-danger" id="save-banner" hidden>
+      <div class="app-banner-inner">
+        <p><strong>Not saving.</strong> Your changes will be lost when you close this tab. Download a backup now.</p>
+        <button class="btn btn-sm" type="button" data-goto-tab="backup">Open Backup</button>
+      </div>
+    </div>
+    <div class="app-banner app-banner-danger" id="conflict-banner" hidden>
+      <div class="app-banner-inner">
+        <p><strong>This ledger changed in another tab.</strong> Reload to continue. Changes in this tab are not being saved.</p>
+        <button class="btn btn-sm" type="button" id="btn-reload-conflict">Reload</button>
+      </div>
+    </div>
+    <div class="app-banner app-banner-neutral" id="backup-reminder" hidden>
+      <div class="app-banner-inner">
+        <p><strong>Backup reminder.</strong> Your trust ledger lives only in this browser. Save a backup file so it survives cleared browser data, a new computer, or a browser that discards site storage.</p>
+        <button class="btn btn-sm btn-primary" type="button" id="btn-reminder-backup">Download backup</button>
+      </div>
+    </div>
+    <div class="app-banner app-banner-danger" id="storage-error-banner" hidden>
+      <div class="app-banner-inner" id="storage-error-inner"></div>
+    </div>
+  </div>
+
+  <main class="container" id="main">
+    <!-- Ledgers -->
+    <section class="tab-panel" id="panel-ledgers" role="tabpanel" aria-labelledby="tabbtn-ledgers">
+      <div class="page-head">
+        <div>
+          <h1>Client trust ledgers</h1>
+          <p class="page-sub">Every client matter's IOLTA trust ledger, running balance, and the firm-wide trust book balance.</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn" type="button" id="btn-firm-details">Firm details</button>
+          <button class="btn btn-primary" type="button" id="btn-add-matter">Add matter</button>
+        </div>
+      </div>
+      <p class="intro-note" id="ledgers-intro" hidden>TrustTab keeps one trust ledger per client matter. Record deposits, disbursements, earned fee transfers, bank fees and refunds. A disbursement can never take a client's ledger below $0.00 (ABA Model Rule 1.15).</p>
+      <div class="stat-grid" id="stats-grid"></div>
+      <div id="ledgers-alert"></div>
+      <div id="ledgers-body"></div>
+      <div id="matter-detail"></div>
+    </section>
+
+    <!-- Reconcile -->
+    <section class="tab-panel" id="panel-reconcile" role="tabpanel" aria-labelledby="tabbtn-reconcile" hidden>
+      <div class="page-head">
+        <div>
+          <h1>Three-way reconciliation</h1>
+          <p class="page-sub">Match the bank statement, the trust book (check register) and the sum of client ledgers to the cent.</p>
+        </div>
+        <div class="month-picker">
+          <label for="recon-month">Reconciliation month</label>
+          <input type="month" id="recon-month" autocomplete="off">
+        </div>
+      </div>
+      <div id="recon-body"></div>
+      <div id="recon-history" class="history-block"></div>
+    </section>
+
+    <!-- Audit log -->
+    <section class="tab-panel" id="panel-audit" role="tabpanel" aria-labelledby="tabbtn-audit" hidden>
+      <div class="page-head">
+        <div>
+          <h1>Audit log</h1>
+          <p class="page-sub">Chronological history of every add, void, status change, reconciliation, lock, unlock and backup event. Entries cannot be edited individually, but this local record is not tamper-proof.</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn" type="button" id="btn-audit-csv">Export audit log (CSV)</button>
+        </div>
+      </div>
+      <div id="audit-body"></div>
+    </section>
+
+    <!-- Backup -->
+    <section class="tab-panel" id="panel-backup" role="tabpanel" aria-labelledby="tabbtn-backup" hidden>
+      <div class="page-head">
+        <div>
+          <h1>Backup &amp; data</h1>
+          <p class="page-sub">Your ledger is stored only in this browser. Back it up regularly and before changing computers.</p>
+        </div>
+      </div>
+
+      <div id="backup-body">
+        <div class="card">
+          <h2 class="card-title">Full backup (JSON)</h2>
+          <p class="card-text">One file with your firm details, clients, matters, every transaction, reconciliation history and the audit log. Keep it somewhere safe; anyone with the file can read your ledger.</p>
+          <div class="button-row">
+            <button class="btn btn-primary" type="button" id="btn-download-backup">Download backup (JSON)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Restore from backup</h2>
+          <p class="card-text">Choose a TrustTab backup file. The file is validated first, and you will be asked before anything in this browser is replaced.</p>
+          <div class="field">
+            <label for="restore-file">Backup file (.json)</label>
+            <input type="file" id="restore-file" accept="application/json,.json">
+          </div>
+          <div class="backup-status" id="backup-status" hidden></div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Spreadsheets (CSV)</h2>
+          <p class="card-text">Transactions CSV has one row per ledger entry, including voided entries and their reasons, so it opens in Excel, Numbers or Google Sheets. Text cells are neutralized against spreadsheet formula injection.</p>
+          <div class="button-row">
+            <button class="btn" type="button" id="btn-export-tx-csv">Export transactions (CSV)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Where your data lives</h2>
+          <p class="card-text">Your firm, client, matter and transaction records are never uploaded anywhere; they stay in this browser's local storage on this device. There is no account and no server. If you activate Pro, your license key is sent to Gumroad for verification. On a shared computer, clear your browser data or delete the ledger below when you finish. Backups and the raw recovery file can contain your Pro license key — keep them private and do not email them unless necessary.</p>
+          <p class="storage-usage" id="storage-usage"></p>
+        </div>
+
+        <div class="card card-danger">
+          <h2 class="card-title">Delete all data</h2>
+          <p class="card-text">Removes every client, matter, transaction, reconciliation, audit entry and any Pro license key stored in this browser. This cannot be undone. Download a backup first.</p>
+          <div class="button-row">
+            <button class="btn btn-danger" type="button" id="btn-clear-all">Delete all data in this browser</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Help -->
+    <section class="tab-panel" id="panel-help" role="tabpanel" aria-labelledby="tabbtn-help" hidden>
+      <div class="page-head">
+        <div>
+          <h1>Help &amp; FAQ</h1>
+          <p class="page-sub">How TrustTab's ledger, reconciliation and locking rules work.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Try the sample ledger</h2>
+        <p class="card-text">Load 4 realistic sample matters in memory to explore every screen. Nothing you do in the sample is saved, and your own saved ledger is left untouched.</p>
+        <div class="button-row">
+          <button class="btn" type="button" id="btn-load-demo">View sample data</button>
+        </div>
+      </div>
+
+      <div class="faq">
+        <details open>
+          <summary>How does the three-way reconciliation work?</summary>
+          <p>For the month you select, TrustTab uses the statement date (the last day of the month) and compares three numbers: (1) <strong>Adjusted bank balance</strong> = bank statement ending balance + deposits in transit − outstanding checks and disbursements; (2) the <strong>trust book balance</strong> = every posted trust entry dated on or before the statement date, cleared or not; and (3) the <strong>sum of the individual client ledger balances</strong> as of the same date. All three must agree to the cent ($0.00 difference) before the month can be marked reconciled and locked.</p>
+        </details>
+        <details>
+          <summary>What counts as a deposit in transit or outstanding item?</summary>
+          <p>A deposit dated on or before the statement date that is marked <em>Outstanding</em>, or was cleared with a date after the statement date, is a deposit in transit. A disbursement, earned fee transfer or refund dated on or before the statement date that is still <em>Outstanding</em> (or cleared after the statement date) is an outstanding item. Entries dated after the statement date are ignored for that month. Bank fees are always treated as cleared on the date the bank charged them. Voided entries never count.</p>
+        </details>
+        <details>
+          <summary>Why was my disbursement blocked?</summary>
+          <p>TrustTab blocks any disbursement, earned fee transfer or refund that would take a client's ledger below $0.00 at any point, including on its own date. Using one client's funds to pay another client's obligation may be treated as misappropriation or conversion under your state's version of Rule 1.15 (ABA Model Rule 1.15). Record the client's deposit first or reduce the amount. There is no override for these entries.</p>
+        </details>
+        <details>
+          <summary>What happens if a bank fee overdraws a client ledger?</summary>
+          <p>Bank fees belong to the firm, not the client. Record the fee on the matter the bank charged it to; if it takes the ledger below $0.00 the ledger shows <strong>DEFICIT — REPLENISH FROM OPERATING</strong>. Deposit firm funds from the operating account to cure the deficit promptly; do not leave the shortfall in trust or cover it with another client's money. A returned deposit (NSF) works the same way: the bank's reversal may be recorded even when it creates a deficit, and the deficit must be replenished from operating.</p>
+          <p>TrustTab has no separate firm-funds ledger; the replenishment deposit is recorded on the client's ledger with a memo.</p>
+        </details>
+        <details>
+          <summary>How do I fix a mistake?</summary>
+          <p>Posted entries are never edited or deleted. Use <strong>Void</strong> and give a reason: the original entry stays visible in the ledger marked VOIDED with its timestamp and reason, balances are recalculated, and the reversal is recorded in the audit log. Then post the correct entry.</p>
+        </details>
+        <details>
+          <summary>How does period locking work?</summary>
+          <p>Once a completed month is reconciled ($0.00 difference and no client ledger below $0.00), Pro lets you mark it <strong>Reconciled &amp; Locked</strong>. From then on, no transaction dated on or before that statement date can be added, voided or un-cleared. An outstanding check or deposit from that month can still be marked <em>Cleared</em> with a posting date after the locked date (as happens when it clears the next month); the locked numbers do not change. A stopped-payment void can also take effect on a date after the lock. For anything else you must <strong>Unlock period</strong> and type a reason, which is recorded in the audit log.</p>
+        </details>
+        <details>
+          <summary>What is the Free plan, and what does Pro include?</summary>
+          <p>The Free plan includes the full three-way reconciliation calculator, up to <span data-cfg="free-ledgers">3</span> active client ledgers and <span data-cfg="free-recons">1</span> saved reconciliation month (your first saved month; later months can still be calculated and printed, just not saved). Pro ($<span data-cfg="price-monthly">9</span>/month or $<span data-cfg="price-annual">69</span>/year) adds unlimited active client ledgers, period locking, unlimited reconciliation history and audit log CSV export. Existing records always stay viewable and printable, even if you return to the Free plan. One browser is one bookkeeper: a ledger does not track which person made an entry, so do not share one browser profile between staff.</p>
+        </details>
+        <details>
+          <summary>Where is my data stored? What about a new computer?</summary>
+          <p>Everything is stored in this browser's local storage on this device; nothing is uploaded. Clearing browser data, using a different browser or computer, or a browser that discards storage for sites you have not visited in a while will lose it. Download a JSON backup regularly. On a new computer, select <strong>Start my ledger</strong> first, then restore the backup file from the Backup tab. Your license key is not included in the backup; verify it again on the new computer.</p>
+        </details>
+        <details>
+          <summary>Is TrustTab legal advice?</summary>
+          <p>No. TrustTab is a bookkeeping and reconciliation utility, not legal advice, accounting advice, or bar certification. Always verify your jurisdiction's specific IOLTA / Rule 1.15 requirements.</p>
+        </details>
+        <details>
+          <summary>Terms, privacy &amp; refunds</summary>
+          <p>TrustTab is licensed for one person's use on their own browser; no account is created and no data is uploaded by TrustTab. Payment and license-key verification are handled by Gumroad. Refunds within <span data-cfg="refund-days">14</span> days of purchase: contact support. The software is provided as-is without warranties of any kind, and the firm remains responsible for its own trust-accounting compliance and record retention (many jurisdictions require keeping trust records for several years after the matter ends — keep backups). TrustTab is not legal advice, accounting advice, or bar certification.</p>
+        </details>
+        <details>
+          <summary>Support</summary>
+          <p>Questions, bug reports or refund requests (within <span data-cfg="refund-days">14</span> days of purchase): <a id="link-support-help" href="#">support</a></p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer no-print">
+    <div class="footer-inner">
+      <p class="disclaimer">TrustTab is a bookkeeping and reconciliation utility, not legal advice, accounting advice, or bar certification. Always verify your jurisdiction's specific IOLTA / Rule 1.15 requirements.</p>
+      <p class="footer-meta">No account, no server: your ledger stays in this browser. Support: <a id="link-support-footer" href="#">support</a></p>
+    </div>
+  </footer>
+
+  <!-- Matter modal -->
+  <div class="modal-overlay" id="modal-matter" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="matter-modal-title">
+      <div class="modal-head">
+        <h2 id="matter-modal-title">Add matter</h2>
+        <button class="modal-close" type="button" data-close-modal aria-label="Close">&times;</button>
+      </div>
+      <form id="matter-form" novalidate>
+        <div class="field">
+          <label for="matter-client">Client</label>
+          <select id="matter-client"></select>
+        </div>
+        <div class="field" id="matter-client-new-wrap" hidden>
+          <label for="matter-client-new">New client name</label>
+          <input type="text" id="matter-client-new" maxlength="120" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="matter-name">Matter name</label>
+          <input type="text" id="matter-name" maxlength="120" autocomplete="off" placeholder="e.g., Estate Administration">
+        </div>
+        <div class="field">
+          <label for="matter-id">Matter ID</label>
+          <input type="text" id="matter-id" maxlength="60" autocomplete="off" placeholder="e.g., 2027-0142">
+        </div>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="matter-status">Status</label>
+            <select id="matter-status">
+              <option value="active">Active</option>
+              <option value="closed">Closed</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="matter-opened">Opening date (optional)</label>
+            <input type="date" id="matter-opened" autocomplete="off">
+          </div>
+        </div>
+        <p class="form-error" id="matter-form-error" hidden></p>
+        <div class="modal-actions">
+          <button class="btn" type="button" data-close-modal>Cancel</button>
+          <button class="btn btn-primary" type="submit" id="matter-save">Save matter</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Transaction modal -->
+  <div class="modal-overlay" id="modal-tx" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="tx-modal-title">
+      <div class="modal-head">
+        <h2 id="tx-modal-title">Record transaction</h2>
+        <button class="modal-close" type="button" data-close-modal aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-context" id="tx-context"></p>
+      <p class="lock-warning" id="tx-lock-warning" hidden></p>
+      <form id="tx-form" novalidate>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="tx-type">Type</label>
+            <select id="tx-type">
+              <option value="deposit">Deposit (funds in)</option>
+              <option value="disbursement">Disbursement (check / ACH / wire out)</option>
+              <option value="fee_transfer">Earned fee transfer (trust to operating)</option>
+              <option value="bank_fee">Bank fee / charge</option>
+              <option value="refund">Refund to client</option>
+              <option value="returned_deposit">Returned deposit (NSF) / bank reversal</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tx-date">Date</label>
+            <input type="date" id="tx-date" autocomplete="off">
+          </div>
+        </div>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="tx-amount">Amount ($)</label>
+            <input type="text" id="tx-amount" inputmode="decimal" autocomplete="off" placeholder="0.00">
+          </div>
+          <div class="field">
+            <label for="tx-status">Status</label>
+            <select id="tx-status">
+              <option value="cleared">Cleared</option>
+              <option value="outstanding">Outstanding</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" id="tx-cleared-wrap">
+          <label for="tx-cleared-date">Cleared date (date the bank posted it; optional for deposits only)</label>
+          <input type="date" id="tx-cleared-date" autocomplete="off">
+        </div>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="tx-method">Method</label>
+            <select id="tx-method">
+              <option value="ach">ACH</option>
+              <option value="check">Check</option>
+              <option value="wire">Wire</option>
+              <option value="card">Card</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tx-check-number">Check #</label>
+            <input type="text" id="tx-check-number" maxlength="20" autocomplete="off">
+          </div>
+        </div>
+        <div class="field">
+          <label for="tx-payee">Payee / source</label>
+          <input type="text" id="tx-payee" maxlength="120" autocomplete="off" placeholder="e.g., Clerk of Court, or the client">
+        </div>
+        <div class="field">
+          <label for="tx-memo">Memo</label>
+          <input type="text" id="tx-memo" maxlength="200" autocomplete="off">
+        </div>
+        <p class="tx-hint" id="tx-hint"></p>
+        <p class="form-error" id="tx-form-error" hidden></p>
+        <div class="modal-actions">
+          <button class="btn" type="button" data-close-modal>Cancel</button>
+          <button class="btn btn-primary" type="submit" id="tx-save">Post transaction</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Void modal -->
+  <div class="modal-overlay" id="modal-void" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="void-title">
+      <div class="modal-head">
+        <h2 id="void-title">Void entry</h2>
+        <button class="modal-close" type="button" data-close-modal aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-context" id="void-summary"></p>
+      <p class="lock-warning" id="void-cleared-warning" hidden></p>
+      <div class="void-mode" role="radiogroup" aria-label="Void type">
+        <label class="void-mode-opt" id="void-mode-correction-label">
+          <input type="radio" name="void-mode" id="void-mode-correction" value="correction" checked>
+          <span><strong>Entered in error — correct from the original date</strong>
+          <span class="void-mode-desc">For a wrong amount, wrong client or duplicate entry. The entry is removed from every date. Only allowed when the entry's date is not in a locked period.</span></span>
+        </label>
+        <label class="void-mode-opt" id="void-mode-stop-label">
+          <input type="radio" name="void-mode" id="void-mode-stop" value="stop">
+          <span><strong>Stopped payment / cancelled — effective from a date</strong>
+          <span class="void-mode-desc">For a check that was stopped or cancelled later. The item keeps counting for statement dates before the effective date, so locked earlier months do not change.</span></span>
+        </label>
+      </div>
+      <div class="field" id="void-effective-wrap" hidden>
+        <label for="void-effective-date">Effective date (stopped payment / cancellation date)</label>
+        <input type="date" id="void-effective-date" autocomplete="off">
+        <p class="hint" id="void-effective-hint"></p>
+      </div>
+      <p class="lock-warning" id="void-impact" hidden></p>
+      <form id="void-form" novalidate>
+        <div class="field">
+          <label for="void-reason">Reason for voiding (mandatory — recorded in the audit log)</label>
+          <textarea id="void-reason" rows="3" maxlength="300"></textarea>
+        </div>
+        <p class="form-error" id="void-error" hidden></p>
+        <div class="modal-actions">
+          <button class="btn" type="button" data-close-modal>Cancel</button>
+          <button class="btn btn-danger" type="submit" id="void-confirm">Void entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Clear / outstanding modal -->
+  <div class="modal-overlay" id="modal-clear" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="clear-title">
+      <div class="modal-head">
+        <h2 id="clear-title">Mark entry cleared</h2>
+        <button class="modal-close" type="button" data-close-modal aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-context" id="clear-desc"></p>
+      <form id="clear-form" novalidate>
+        <div class="field" id="clear-date-wrap">
+          <label for="clear-date">Cleared date (the date the bank posted it)</label>
+          <input type="date" id="clear-date" autocomplete="off">
+        </div>
+        <p class="form-error" id="clear-error" hidden></p>
+        <div class="modal-actions">
+          <button class="btn" type="button" data-close-modal>Cancel</button>
+          <button class="btn btn-primary" type="submit" id="clear-confirm">Confirm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Unlock modal -->
+  <div class="modal-overlay" id="modal-unlock" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="unlock-title">
+      <div class="modal-head">
+        <h2 id="unlock-title">Unlock period</h2>
+        <button class="modal-close" type="button" data-close-modal aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-context" id="unlock-summary"></p>
+      <form id="unlock-form" novalidate>
+        <div class="field">
+          <label for="unlock-reason">Reason for unlocking (mandatory — recorded in the audit log)</label>
+          <textarea id="unlock-reason" rows="3" maxlength="300"></textarea>
+        </div>
+        <p class="form-error" id="unlock-error" hidden></p>
+        <div class="modal-actions">
+          <button class="btn" type="button" data-close-modal>Cancel</button>
+          <button class="btn btn-primary" type="submit" id="unlock-confirm">Unlock period</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Firm modal -->
+  <div class="modal-overlay" id="modal-firm" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="firm-title">
+      <div class="modal-head">
+        <h2 id="firm-title">Firm details</h2>
+        <button class="modal-close" type="button" data-close-modal aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-context">These appear on printed reconciliation reports and client ledger statements.</p>
+      <form id="firm-form" novalidate>
+        <div class="field">
+          <label for="firm-name">Firm name</label>
+          <input type="text" id="firm-name" maxlength="120" autocomplete="off">
+        </div>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="firm-trust-name">Trust account nickname</label>
+            <input type="text" id="firm-trust-name" maxlength="80" autocomplete="off" placeholder="IOLTA Trust Account">
+          </div>
+          <div class="field">
+            <label for="firm-last4">Account last 4 digits</label>
+            <input type="text" id="firm-last4" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="4821">
+          </div>
+        </div>
+        <div class="field-row-2">
+          <div class="field">
+            <label for="firm-attorney">Attorney name (signature line)</label>
+            <input type="text" id="firm-attorney" maxlength="120" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="firm-bar">Bar number (optional)</label>
+            <input type="text" id="firm-bar" maxlength="40" autocomplete="off">
+          </div>
+        </div>
+        <p class="form-error" id="firm-error" hidden></p>
+        <div class="modal-actions">
+          <button class="btn" type="button" data-close-modal>Cancel</button>
+          <button class="btn btn-primary" type="submit" id="firm-save">Save firm details</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Pro modal -->
+  <div class="modal-overlay" id="modal-pro" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="pro-title">
+      <div class="modal-head">
+        <h2 id="pro-title">TrustTab Pro</h2>
+        <button class="modal-close" type="button" data-close-modal aria-label="Close">&times;</button>
+      </div>
+
+      <p class="modal-context" id="pro-context" hidden></p>
+
+      <div id="pro-active" hidden>
+        <p class="pro-active-title">Pro is active on this browser.</p>
+        <p class="pro-active-detail" id="pro-active-detail"></p>
+        <div class="button-row">
+          <button class="btn btn-sm" type="button" id="btn-deactivate-pro">Deactivate on this browser</button>
+        </div>
+      </div>
+
+      <div id="pro-offer">
+        <div class="plan-compare">
+          <div class="plan-col">
+            <h3>Free plan</h3>
+            <ul>
+              <li>Full three-way reconciliation calculator</li>
+              <li>Up to <span data-cfg="free-ledgers">3</span> active client ledgers</li>
+              <li><span data-cfg="free-recons">1</span> saved reconciliation month</li>
+              <li>Print-ready reconciliation report &amp; ledger statements</li>
+              <li>JSON backup &amp; transactions CSV</li>
+            </ul>
+          </div>
+          <div class="plan-col plan-col-pro">
+            <h3>Pro &mdash; $<span data-cfg="price-monthly">9</span>/month or $<span data-cfg="price-annual">69</span>/year</h3>
+            <ul>
+              <li>Everything in Free</li>
+              <li>Unlimited active client ledgers</li>
+              <li>Period locking with audited unlock</li>
+              <li>Unlimited reconciliation history</li>
+              <li>Audit log CSV export</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="plan-grid">
+          <div class="plan-card">
+            <div class="plan-price"><span class="plan-amount" id="price-monthly"></span><span class="plan-per">/month</span></div>
+            <p class="plan-note" id="monthly-note"></p>
+            <button class="btn btn-primary btn-block" type="button" id="btn-checkout-monthly">Continue to checkout</button>
+          </div>
+          <div class="plan-card">
+            <div class="plan-price"><span class="plan-amount" id="price-annual"></span><span class="plan-per">/year</span> <span class="badge badge-save" id="annual-save-badge">Save</span></div>
+            <p class="plan-note" id="annual-note"></p>
+            <button class="btn btn-primary btn-block" type="button" id="btn-checkout-annual">Continue to checkout</button>
+          </div>
+        </div>
+
+        <p class="config-pending" id="config-pending" hidden>Checkout not configured yet. Pro is not available to purchase yet; the Free plan works fully for up to <span data-cfg="free-ledgers">3</span> active client ledgers.</p>
+
+        <form id="verify-form" novalidate>
+          <label for="license-key">Already purchased? Enter your Gumroad license key</label>
+          <div class="verify-row">
+            <input type="text" id="license-key" autocomplete="off" spellcheck="false" placeholder="License key from your Gumroad receipt">
+            <button class="btn" type="submit" id="btn-verify">Verify license key</button>
+          </div>
+        </form>
+        <p class="form-message" id="pro-message" hidden></p>
+        <p class="pro-support">Billed by Gumroad. Questions or refunds within <span data-cfg="refund-days">14</span> days: <a id="link-support-pro" href="#">support</a></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <div id="print-region" aria-hidden="true"></div>
+</body>
+</html>
