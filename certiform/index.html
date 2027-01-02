@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CertiForm | WH-347 Certified Payroll Generator for Public-Works Subcontractors</title>
+  <meta name="description" content="Prepare weekly Davis-Bacon Form WH-347 certified payroll and Statement of Compliance for public-works subcontractors. Integer-cent payroll math, fringe-benefit shortfall checks, printable WH-347 and Statement of Compliance. Local-only, no account.">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='5' fill='%230e5138'/%3E%3Cpath d='M7 8h12M7 13h8M7 18h5' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M15.5 17.5l2 2 3.5-4' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header no-print">
+    <div class="header-inner">
+      <div class="brand">
+        <svg class="brand-mark" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <rect width="26" height="26" rx="5" fill="#0e5138"></rect>
+          <path d="M7 8h12M7 13h8M7 18h5" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"></path>
+          <path d="M15.5 17.5l2 2 3.5-4" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+        <span class="brand-name">CertiForm</span>
+      </div>
+
+      <nav class="tabs" role="tablist" aria-label="Sections">
+        <button class="tab" type="button" role="tab" id="tabbtn-payroll" data-tab="payroll" aria-controls="panel-payroll" aria-selected="true">Payroll</button>
+        <button class="tab" type="button" role="tab" id="tabbtn-projects" data-tab="projects" aria-controls="panel-projects" aria-selected="false">Projects</button>
+        <button class="tab" type="button" role="tab" id="tabbtn-workers" data-tab="workers" aria-controls="panel-workers" aria-selected="false">Workers</button>
+        <button class="tab" type="button" role="tab" id="tabbtn-print" data-tab="print" aria-controls="panel-print" aria-selected="false">Print</button>
+        <button class="tab" type="button" role="tab" id="tabbtn-backup" data-tab="backup" aria-controls="panel-backup" aria-selected="false">Backup</button>
+        <button class="tab" type="button" role="tab" id="tabbtn-help" data-tab="help" aria-controls="panel-help" aria-selected="false">Help</button>
+      </nav>
+
+      <button class="plan-pill" type="button" id="plan-pill" title="Plan on this browser — click to open CertiForm Pro">Free plan</button>
+    </div>
+  </header>
+
+  <div class="demo-banner no-print" id="demo-banner" hidden>
+    <div class="demo-banner-inner">
+      <p><strong>Sample data.</strong> You are viewing 2 example public-works projects with 7 workers. Changes here are not saved to your browser.</p>
+      <button class="btn btn-primary btn-sm" type="button" id="btn-exit-demo">Start my own payroll</button>
+    </div>
+  </div>
+
+  <div class="app-banner app-banner-danger no-print" id="conflict-banner" hidden>
+    <div class="app-banner-inner">
+      <span id="conflict-text">This payroll file was changed in another tab or window. Saving is paused so nothing is overwritten.</span>
+      <span class="btn-row">
+        <button class="btn btn-sm" type="button" id="btn-conflict-backup">Download this tab's backup</button>
+        <button class="btn btn-sm" type="button" id="btn-reload-conflict">Reload this tab</button>
+      </span>
+    </div>
+  </div>
+
+  <div class="app-banner app-banner-neutral no-print" id="save-banner" hidden>
+    <div class="app-banner-inner">
+      <span id="save-banner-text">Changes could not be saved to this browser's storage.</span>
+      <button class="btn btn-sm btn-primary" type="button" id="btn-save-banner-backup">Download backup now</button>
+    </div>
+  </div>
+
+  <div class="app-banner app-banner-danger no-print" id="storage-error-banner" hidden>
+    <div class="app-banner-inner" id="storage-error-inner"></div>
+  </div>
+
+  <div class="corrupt-panel no-print" id="corrupt-panel" hidden>
+    <div class="corrupt-inner">
+      <h2>Saved data in this browser could not be read</h2>
+      <p id="corrupt-detail"></p>
+      <p>CertiForm will not overwrite or replace that data on its own. Download a copy of the unreadable data first if you may want to recover it, then start fresh.</p>
+      <div class="btn-row">
+        <button class="btn" type="button" id="btn-corrupt-download">Download unreadable data</button>
+        <label class="btn file-btn">
+          Restore from backup…
+          <input type="file" id="corrupt-restore-file" accept="application/json,.json">
+        </label>
+        <button class="btn btn-danger" type="button" id="btn-corrupt-reset">Start fresh (replace unreadable data)</button>
+      </div>
+      <p class="form-error" id="corrupt-error" hidden></p>
+    </div>
+  </div>
+
+  <main class="container" id="main">
+    <!-- ============================= PAYROLL ============================= -->
+    <section class="tab-panel" id="panel-payroll" role="tabpanel" aria-labelledby="tabbtn-payroll">
+      <div class="panel-head">
+        <div>
+          <h1>Weekly payroll</h1>
+          <p class="lede">Enter daily straight-time and overtime hours once per worker. CertiForm computes the WH-347 payroll columns and the Statement of Compliance.</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn" type="button" id="btn-copy-prev">Copy previous week</button>
+          <button class="btn" type="button" id="btn-copy-any">Copy from week…<span class="pro-tag">Pro</span></button>
+          <button class="btn btn-primary" type="button" id="btn-new-week">New payroll week</button>
+        </div>
+      </div>
+
+      <div id="pay-empty"></div>
+
+      <div id="pay-workspace" hidden>
+        <div class="toolbar card">
+          <label class="inline-field">
+            <span>Project</span>
+            <select id="pay-project"></select>
+          </label>
+          <label class="inline-field">
+            <span>Payroll week</span>
+            <select id="pay-week"></select>
+          </label>
+          <button class="btn btn-sm" type="button" id="btn-print-week">Print preview</button>
+          <button class="btn btn-sm" type="button" id="btn-export-csv">Export CSV</button>
+          <button class="btn btn-sm" type="button" id="btn-import-csv">Import CSV<span class="pro-tag">Pro</span></button>
+          <input type="file" id="csv-file" accept=".csv,text/csv" hidden>
+          <button class="btn btn-sm btn-danger-ghost" type="button" id="btn-delete-week">Delete week</button>
+        </div>
+
+        <div class="week-meta card" id="pay-meta">
+          <div class="week-meta-fields">
+            <label class="inline-field">
+              <span>Week ending date</span>
+              <input type="date" id="week-ending" autocomplete="off">
+            </label>
+            <label class="inline-field payroll-no-field">
+              <span>Certified payroll no.</span>
+              <input type="text" id="week-payroll-no" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="Certified payroll number">
+            </label>
+            <label class="checkline">
+              <input type="checkbox" id="week-final">
+              <span>Final payroll for this subcontract</span>
+            </label>
+          </div>
+          <div class="week-meta-fields">
+            <label class="inline-field grow">
+              <span>Remarks (printed in Additional Remarks on page 2)</span>
+              <input type="text" id="week-remarks" maxlength="300" autocomplete="off" placeholder="Optional — e.g., make-up day or deduction note">
+            </label>
+          </div>
+          <div class="stat-strip" id="pay-stats"></div>
+        </div>
+
+        <div id="pay-alerts"></div>
+
+        <div class="card tc-card" id="tc-card">
+          <div class="tc-scroll">
+            <table class="tc-table" id="tc-table">
+              <thead>
+                <tr>
+                  <th class="tc-worker">Worker</th>
+                  <th class="tc-class">Classification</th>
+                  <th class="tc-type">J / RA</th>
+                  <th class="tc-day">Mon</th>
+                  <th class="tc-day">Tue</th>
+                  <th class="tc-day">Wed</th>
+                  <th class="tc-day">Thu</th>
+                  <th class="tc-day">Fri</th>
+                  <th class="tc-day">Sat</th>
+                  <th class="tc-day">Sun</th>
+                  <th class="tc-num">Total hrs</th>
+                  <th class="tc-num">Gross (7A)</th>
+                  <th class="tc-num">Net pay</th>
+                  <th class="tc-act"><span class="sr-only">Actions</span></th>
+                </tr>
+                <tr class="tc-dates" id="tc-date-row"></tr>
+              </thead>
+              <tbody id="tc-body"></tbody>
+              <tfoot id="tc-foot"></tfoot>
+            </table>
+          </div>
+          <div class="tc-footer">
+            <div class="add-row-box">
+              <label class="inline-field">
+                <span>Add worker row</span>
+                <select id="pay-add-worker"></select>
+              </label>
+              <button class="btn" type="button" id="btn-add-row">Add to week</button>
+            </div>
+            <p class="hint">A worker who worked in two classifications gets two rows (same worker, same entry number on the form).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= PROJECTS ============================= -->
+    <section class="tab-panel" id="panel-projects" role="tabpanel" aria-labelledby="tabbtn-projects" hidden>
+      <div class="panel-head">
+        <div>
+          <h1>Projects &amp; wage classifications</h1>
+          <p class="lede">Each public-works project has its own classifications from the contract wage determination. Rates are snapshotted into payroll rows when hours are entered, so later rate edits do not change past weeks.</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn" type="button" id="btn-business">Business details</button>
+          <button class="btn btn-primary" type="button" id="btn-add-project">Add project</button>
+        </div>
+      </div>
+      <div id="projects-body"></div>
+    </section>
+
+    <!-- ============================= WORKERS ============================= -->
+    <section class="tab-panel" id="panel-workers" role="tabpanel" aria-labelledby="tabbtn-workers" hidden>
+      <div class="panel-head">
+        <div>
+          <h1>Workers</h1>
+          <p class="lede">Keep only the last four digits of a Social Security number or another worker-specific ID — never a full SSN. Worker data stays in this browser.</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" type="button" id="btn-add-worker">Add worker</button>
+        </div>
+      </div>
+      <div id="workers-body"></div>
+    </section>
+
+    <!-- ============================= PRINT ============================= -->
+    <section class="tab-panel" id="panel-print" role="tabpanel" aria-labelledby="tabbtn-print" hidden>
+      <div class="panel-head">
+        <div>
+          <h1>Print Form WH-347 &amp; Statement of Compliance</h1>
+          <p class="lede">Page 1 is the landscape payroll table (columns 1A–9, eight worker lines per page like the official form). The last page is the portrait Statement of Compliance. Print or save to PDF from the browser print dialog; choose “Default” margins and enable background graphics. Chrome or Edge is recommended for printing (Safari and Firefox print dialogs have not been verified).</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="toolbar">
+          <label class="inline-field">
+            <span>Project</span>
+            <select id="print-project"></select>
+          </label>
+          <label class="inline-field">
+            <span>Payroll week</span>
+            <select id="print-week"></select>
+          </label>
+          <button class="btn btn-primary" type="button" id="btn-open-preview">Open print preview</button>
+        </div>
+        <div id="print-status"></div>
+      </div>
+      <div class="card prose">
+        <h2>Before you submit</h2>
+        <ul>
+          <li>This is a form-preparation utility only. It is not legal, tax, payroll, or U.S. Department of Labor compliance advice. Verify the figures against your payroll records and the contract's wage determination before certifying and submitting.</li>
+          <li>The Statement of Compliance page is a draft and carries no certification boxes or signature line while a blocking issue exists (wages below the required base + fringe rate, negative net pay, more than 40 straight-time hours, missing apprentice program, missing header details, or a copied week not yet reviewed).</li>
+          <li>The layout follows the column structure and wording of DOL Form WH-347 (Rev. January 2025) with small additions: a totals row, a registered-apprentice level column, and a “this project” clarifier on column 7A. The official PDF fills its own fields; confirm your contracting agency accepts this printed or PDF version before relying on it.</li>
+          <li>Sample data never prints a certifiable form — every sample page is stamped SAMPLE and has no certification boxes or signature line.</li>
+          <li>State-specific electronic certified payroll systems (for example California DIR eCPR / XML, New York eCPR) are <strong>not</strong> produced by CertiForm v1. Use the printed or PDF form in those systems only as your agency allows.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============================= BACKUP ============================= -->
+    <section class="tab-panel" id="panel-backup" role="tabpanel" aria-labelledby="tabbtn-backup" hidden>
+      <div class="panel-head">
+        <div>
+          <h1>Backup &amp; data</h1>
+          <p class="lede">Everything is stored only in this browser on this device. Download a backup regularly — clearing browser data, changing devices, or using a different browser will not carry your payroll file with it.</p>
+        </div>
+      </div>
+      <div class="backup-grid">
+        <div class="card">
+          <h2>Backup file (JSON)</h2>
+          <p>One file with your business details, projects, classifications, workers, payroll weeks and plan status. Restore validates the file before anything is replaced.</p>
+          <div class="btn-row">
+            <button class="btn btn-primary" type="button" id="btn-backup-download">Download backup (JSON)</button>
+            <label class="btn file-btn">
+              Restore from backup…
+              <input type="file" id="restore-file" accept="application/json,.json">
+            </label>
+          </div>
+          <div class="backup-status" id="backup-status" hidden></div>
+          <p class="storage-usage" id="storage-usage"></p>
+        </div>
+        <div class="card">
+          <h2>Weekly hours (CSV)</h2>
+          <p>Export the selected payroll week's hours, or import a spreadsheet of daily ST/OT hours into a new payroll week. Import is a Pro feature; export is available on every plan.</p>
+          <div class="btn-row">
+            <button class="btn" type="button" id="btn-backup-export-csv">Export selected week (CSV)</button>
+            <button class="btn" type="button" id="btn-backup-import-csv">Import hours CSV<span class="pro-tag">Pro</span></button>
+          </div>
+        </div>
+        <div class="card card-danger-zone">
+          <h2>Delete data in this browser</h2>
+          <p>Removes your business details, projects, workers, payroll weeks and Pro status from this browser. This cannot be undone.</p>
+          <button class="btn btn-danger" type="button" id="btn-clear-all">Delete all data in this browser</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= HELP ============================= -->
+    <section class="tab-panel" id="panel-help" role="tabpanel" aria-labelledby="tabbtn-help" hidden>
+      <div class="panel-head">
+        <div>
+          <h1>Help &amp; plans</h1>
+          <p class="lede">Form WH-347 is DOL Form WH-347, Rev. January 2025 (OMB No. 1235-0008, expires 01/31/2028).</p>
+        </div>
+      </div>
+      <div class="help-grid">
+        <div class="card prose">
+          <h2>How CertiForm works</h2>
+          <ol>
+            <li><strong>Business details</strong> — your legal business name, address, phone, email and the certifying official's name and title (printed on both pages).</li>
+            <li><strong>Projects</strong> — project name, contract number, location, wage determination number, prime contractor, and the classifications from the wage determination (base rate, overtime multiplier, required hourly fringe benefit rate, bona fide plan details).</li>
+            <li><strong>Workers</strong> — name, identifying number (last 4 of SSN or a worker-specific ID), default classification and default bona fide fringe credit per hour.</li>
+            <li><strong>Payroll week</strong> — pick the week ending date, add worker rows, type daily ST and OT hours. Open a row's details for fringe credit, overtime type, other work gross and deductions.</li>
+            <li><strong>Print</strong> — preview and print page 1 (landscape) and page 2 (portrait).</li>
+          </ol>
+          <h2>How the money is calculated</h2>
+          <ul>
+            <li>All rates are stored in whole cents and hours in hundredths of an hour (7.5 hours = 750). No floating-point arithmetic is used.</li>
+            <li><strong>Overtime rate</strong> = base rate × overtime multiplier (default 1.5), rounded to the cent. Overtime hours are hours worked over 40 in the workweek on covered contracts (CWHSSA).</li>
+            <li><strong>Gross amount earned (column 7A)</strong> = ST hours × base rate + OT hours × overtime rate + cash paid in lieu of fringe benefits.</li>
+            <li><strong>Fringe benefits</strong> — each classification has a required hourly fringe rate. The worker's bona fide plan credit (column 6B) is credited up to the required rate; any remaining difference must be paid in cash in lieu of fringe benefits (column 6C). If the cash recorded is less than required, CertiForm shows a red shortfall warning and blocks certification.</li>
+            <li><strong>Column 7B</strong> = column 7A plus any gross earned on other projects that week. Deductions (federal withholding, FICA, other itemized) apply to 7B; net pay (column 9) = 7B − total deductions. A negative net is blocked.</li>
+            <li>If a worker worked in two classifications in one week, add a second row for that worker; both rows print with the same worker entry number (1A).</li>
+          </ul>
+          <h2>Data safety</h2>
+          <ul>
+            <li>Data stays in this browser. There is no server, account or synced copy.</li>
+            <li>If saved data is unreadable, CertiForm never overwrites it automatically: you can download the raw data first.</li>
+            <li>If the same file is open in two tabs, saving is paused in the stale tab so one tab cannot overwrite the other.</li>
+            <li>Sample data is shown in memory only and is never written over your own file.</li>
+          </ul>
+        </div>
+        <div>
+          <div class="card">
+            <h2>Free and Pro</h2>
+            <table class="plain-table">
+              <thead><tr><th></th><th>Free</th><th>Pro</th></tr></thead>
+              <tbody>
+                <tr><td>Projects</td><td>1</td><td>Unlimited</td></tr>
+                <tr><td>Workers</td><td>5</td><td>Unlimited</td></tr>
+                <tr><td>Saved payroll weeks</td><td>4</td><td>Unlimited</td></tr>
+                <tr><td>WH-347 + Statement of Compliance print</td><td>Yes</td><td>Yes</td></tr>
+                <tr><td>Copy previous week</td><td>Yes</td><td>Yes</td></tr>
+                <tr><td>CSV export</td><td>Yes</td><td>Yes</td></tr>
+                <tr><td>CSV import &amp; bulk copy from any week</td><td>—</td><td>Yes</td></tr>
+              </tbody>
+            </table>
+            <p class="price-line"><strong>$9 / month</strong> or <strong>$69 / year</strong> (USD). Cancel anytime with Gumroad. <span data-cfg="refund-days">14</span>-day refund on request.</p>
+            <button class="btn btn-primary" type="button" id="btn-open-pro">See CertiForm Pro</button>
+          </div>
+          <div class="card">
+            <h2>Sample data</h2>
+            <p>Explore the app with 2 example public-works projects and 7 workers. Sample edits are never saved.</p>
+            <button class="btn" type="button" id="btn-load-demo">View sample data</button>
+          </div>
+          <div class="card">
+            <h2>Support</h2>
+            <p>Questions, bug reports or refund requests: <a id="link-support-help" href="#">support</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer no-print">
+    <div class="container footer-inner">
+      <p class="disclaimer">CertiForm is a form-preparation utility only — not legal, tax, payroll, or DOL compliance advice. Verify against the current DOL Form WH-347, the contract's wage determination and your payroll records before submitting.</p>
+      <p class="footer-meta">No account, no server: your payroll data stays in this browser. Support: <a id="link-support-footer" href="#">support</a></p>
+    </div>
+  </footer>
+
+  <!-- ============================= PRINT OVERLAY ============================= -->
+  <div class="print-overlay" id="print-overlay" hidden>
+    <div class="print-toolbar no-print">
+      <div>
+        <strong id="print-overlay-title">Print preview</strong>
+        <span class="print-overlay-note" id="print-overlay-note"></span>
+      </div>
+      <div class="btn-row">
+        <button class="btn" type="button" id="btn-close-preview">Close preview</button>
+        <button class="btn btn-primary" type="button" id="btn-do-print">Print / Save as PDF</button>
+      </div>
+    </div>
+    <div class="print-overlay-pages" id="print-overlay-pages"></div>
+  </div>
+
+  <!-- Print-only root: shown in @media print while body.printing is set -->
+  <div id="print-region" aria-hidden="true"></div>
+
+  <!-- ============================= MODALS ============================= -->
+
+  <!-- Business details -->
+  <div class="modal-overlay" id="modal-business" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="business-modal-title">
+      <div class="modal-head">
+        <h2 id="business-modal-title">Business details</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Close">×</button>
+      </div>
+      <p class="modal-context">Printed on both pages of Form WH-347 as the prime contractor's / subcontractor's business name and address, and on page 2 as the certifying official.</p>
+      <form id="business-form" novalidate>
+        <div class="field">
+          <label for="biz-name">Business legal name</label>
+          <input type="text" id="biz-name" maxlength="100" autocomplete="organization" placeholder="e.g., Northline Mechanical Contractors, LLC">
+        </div>
+        <div class="field">
+          <label for="biz-address">Business address</label>
+          <input type="text" id="biz-address" maxlength="140" autocomplete="street-address" placeholder="Street, city, state ZIP">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="biz-phone">Phone</label>
+            <input type="text" id="biz-phone" maxlength="30" autocomplete="tel" placeholder="(217) 555-0148">
+          </div>
+          <div class="field">
+            <label for="biz-email">Email</label>
+            <input type="text" id="biz-email" maxlength="80" autocomplete="email" placeholder="payroll@example.com">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="biz-official">Certifying official name</label>
+            <input type="text" id="biz-official" maxlength="80" autocomplete="name">
+          </div>
+          <div class="field">
+            <label for="biz-official-title">Title</label>
+            <input type="text" id="biz-official-title" maxlength="60" placeholder="e.g., Payroll Manager">
+          </div>
+        </div>
+        <p class="form-error" id="business-form-error" hidden></p>
+        <div class="modal-actions">
+          <button class="btn" type="button" data-close-modal>Cancel</button>
+          <button class="btn btn-primary" type="submit" id="business-save">Save details</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Project add/edit -->
+  <div class="modal-overlay" id="modal-project" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="project-modal-title">
+      <div class="modal-head">
+        <h2 id="project-modal-title">Add project</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Close">×</button>
+      </div>
+      <form id="project-form" novalidate>
+        <div class="field">
+          <label for="project-name">Project name</label>
+          <input type="text" id="project-name" maxlength="90" autocomplete="off" placeholder="e.g., Maple Grove Water Treatment Plant — Building 3">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="project-no">Project no. or contract no.</label>
+            <input type="text" id="project-no" maxlength="50" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="project-wd">Wage determination no.</label>
+            <input type="text" id="project-wd" maxlength="80" autocomplete="off" placeholder="e.g., IL20240001 Mod 5">
+          </div>
+        </div>
+        <div class="field">
+          <label for="project-location">Project location</label>
+          <input type="text" id="project-location" maxlength="140" autocomplete="off" placeholder="Address, county and state">
+        </div>
+        <div class="field">
+          <label for="project-prime">Prime contractor (general contractor)</label>
+          <input type="text" id="project-prime" maxlength="100" autocomplete="off">
+        </div>
+        <label class="checkline">
+          <input type="checkbox" id="project-is-prime">
+          <span>I am submitting this payroll as the prime contractor (otherwise as a subcontractor)</span>
+        </label>
+        <p class="form-error" id="project-form-error" hidden></p>
+        <div class="modal-actions">
+          <button class="btn" type="button" data-close-modal>Cancel</button>
+          <button class="btn btn-primary" type="submit" id="project-save">Save project</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Classification add/edit -->
+  <div class="modal-overlay" id="modal-class" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="class-modal-title">
+      <div class="modal-head">
+        <h2 id="class-modal-title">Add classification</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Close">×</button>
+      </div>
+      <p class="modal-context" id="class-modal-context"></p>
+      <form id="class-form" novalidate>
+        <div class="field">
+          <label for="class-name">Labor classification</label>
+          <input type="text" id="class-name" maxlength="60" autocomplete="off" placeholder="e.g., Electrician">
+        </div>
+        <div class="field-row three">
+          <div class="field">
+            <label for="class-base">Base hourly rate ($)</label>
+            <input type="text" id="class-base" inputmode="decimal" autocomplete="off" placeholder="32.50">
+          </div>
+          <div class="field">
+            <label for="class-ot-mult">OT multiplier</label>
+            <input type="text" id="class-ot-mult" inputmode="decimal" autocomplete="off" value="1.5">
+          </div>
+          <div class="field">
+            <label for="class-fringe">Required fringe ($/hr)</label>
+            <input type="text" id="class-fringe" inputmode="decimal" autocomplete="off" placeholder="14.20">
+          </div>
+        </div>
+        <div class="field">
+          <label for="class-plan-type">Fringe benefit method</label>
+          <select id="class-plan-type">
+            <option value="funded">Funded bona fide plan (employer contributes to a plan)</option>
+            <option value="unfunded">Unfunded bona fide plan (DOL-approved, 29 CFR 5.28)</option>
+            <option value="cash">No plan — pay the full fringe as cash in lieu</option>
+          </select>
+        </div>
+        <div class="field-row" id="class-plan-fields">
+          <div class="field">
+            <label for="class-plan-name">Plan name</label>
+            <input type="text" id="class-plan-name" maxlength="60" autocomplete="off" placeholder="e.g., Local 51 Health &amp; Welfare">
+          </div>
+          <div class="field">
+            <label for="class-plan-no">Plan no.</label>
+            <input type="text" id="class-plan-no" maxlength="30" autocomplete="off">
+          </div>
+        </div>
+        <p class="hint" id="class-plan-hint"></p>
+        <p class="form-error" id="class-form-error" hidden></p>
+        <div class="modal-actions">
+          <button class="btn btn-danger-ghost" type="button" id="class-delete">Delete</button>
+          <span class="spacer"></span>
+          <button class="btn" type="button" data-close-modal>Cancel</button>
+          <button class="btn btn-primary" type="submit" id="class-save">Save classification</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Worker add/edit -->
+  <div class="modal-overlay" id="modal-worker" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="worker-modal-title">
+      <div class="modal-head">
+        <h2 id="worker-modal-title">Add worker</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Close">×</button>
+      </div>
+      <form id="worker-form" novalidate>
+        <div class="field-row three">
+          <div class="field">
+            <label for="worker-first">First name</label>
+            <input type="text" id="worker-first" maxlength="40" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="worker-last">Last name</label>
+            <input type="text" id="worker-last" maxlength="40" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="worker-mi">M.I.</label>
+            <input type="text" id="worker-mi" maxlength="1" autocomplete="off">
+          </div>
+        </div>
+        <div class="field">
+          <label for="worker-id">Worker identifying no. (column 1E) — last 4 of SSN or any worker-specific ID</label>
+          <input type="text" id="worker-id" maxlength="12" autocomplete="off" placeholder="e.g., 4821">
+          <p class="hint">Never enter a full Social Security number. DOL instructions require an identifying number such as the last four digits of the SSN or a number specific to the worker.</p>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="worker-class">Default classification</label>
+            <select id="worker-class"></select>
+          </div>
+          <div class="field">
+            <label for="worker-fringe">Default bona fide fringe credit ($/hr)</label>
+            <input type="text" id="worker-fringe" inputmode="decimal" autocomplete="off" placeholder="0.00">
+          </div>
+        </div>
+        <p class="form-error" id="worker-form-error" hidden></p>
+        <div class="modal-actions">
+          <button class="btn btn-danger-ghost" type="button" id="worker-delete">Delete</button>
+          <span class="spacer"></span>
+          <button class="btn" type="button" data-close-modal>Cancel</button>
+          <button class="btn btn-primary" type="submit" id="worker-save">Save worker</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Payroll row details -->
+  <div class="modal-overlay" id="modal-row" hidden>
+    <div class="modal modal-wide" role="dialog" aria-modal="true" aria-labelledby="row-modal-title">
+      <div class="modal-head">
+        <h2 id="row-modal-title">Row details</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Close">×</button>
+      </div>
+      <form id="row-form" novalidate>
+        <div class="field-row">
+          <div class="field">
+            <label for="row-class">Labor classification (column 3)</label>
+            <select id="row-class"></select>
+          </div>
+          <div class="field">
+            <label for="row-type">Worker type (column 2)</label>
+            <select id="row-type">
+              <option value="J">J — Journeyworker</option>
+              <option value="RA">RA — Registered apprentice</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row three">
+          <div class="field">
+            <label for="row-base">Base hourly rate ($)</label>
+            <input type="text" id="row-base" inputmode="decimal" autocomplete="off" placeholder="0.00">
+          </div>
+          <div class="field">
+            <label for="row-mult">OT multiplier</label>
+            <input type="text" id="row-mult" inputmode="decimal" autocomplete="off" placeholder="1.5">
+          </div>
+          <div class="field">
+            <label for="row-fringe">Required fringe ($/hr) — from classification</label>
+            <input type="text" id="row-fringe" inputmode="decimal" autocomplete="off" placeholder="0.00" readonly aria-readonly="true">
+          </div>
+        </div>
+        <div class="rate-box">
+          <span id="row-rate-line" class="rate-line"></span>
+          <button class="btn btn-sm" type="button" id="btn-row-sync">Sync rates from classification</button>
+        </div>
+        <div id="row-ra-fields" hidden>
+          <div class="field-row three">
+            <div class="field">
+              <label for="row-ra-program">Apprenticeship program name</label>
+              <input type="text" id="row-ra-program" maxlength="80" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="row-ra-level">Level of progression</label>
+              <input type="text" id="row-ra-level" maxlength="20" autocomplete="off" placeholder="e.g., 2">
+            </div>
+            <div class="field">
+              <label for="row-ra-agency">Registered with</label>
+              <select id="row-ra-agency">
+                <option value="OA">OA (DOL Office of Apprenticeship)</option>
+                <option value="SAA">SAA (State Apprenticeship Agency)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-row three">
+          <div class="field">
+            <label for="row-fringe-credit">Bona fide fringe credit ($/hr)</label>
+            <input type="text" id="row-fringe-credit" inputmode="decimal" autocomplete="off" placeholder="0.00">
+          </div>
+          <div class="field">
+            <label for="row-cash-amount">Cash in lieu of fringe paid ($ this week)</label>
+            <input type="text" id="row-cash-amount" inputmode="decimal" autocomplete="off" placeholder="0.00">
+          </div>
+          <div class="field">
+            <label>&nbsp;</label>
+            <label class="checkline">
+              <input type="checkbox" id="row-cash-auto">
+              <span>Pay required shortfall automatically</span>
+            </label>
+          </div>
+        </div>
+        <p class="hint" id="row-fringe-calc"></p>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="row-other-gross">Other work gross this week ($) — column 7B only</label>
+            <input type="text" id="row-other-gross" inputmode="decimal" autocomplete="off" placeholder="0.00">
+            <p class="hint">Gross earned on other projects (including non-DBRA work) during the same week.</p>
+          </div>
+          <div class="field">
+            <label for="row-note">Row note (internal, not printed)</label>
+            <input type="text" id="row-note" maxlength="120" autocomplete="off">
+          </div>
+        </div>
+
+        <fieldset class="deductions">
+          <legend>Deductions for all work (column 8)</legend>
+          <div class="field-row">
+            <div class="field">
+              <label for="row-fed">Tax withholdings — federal, state and local ($)</label>
+              <input type="text" id="row-fed" inputmode="decimal" autocomplete="off" placeholder="0.00">
+            </div>
+            <div class="field">
+              <label for="row-fica">FICA — Social Security + Medicare ($)</label>
+              <input type="text" id="row-fica" inputmode="decimal" autocomplete="off" placeholder="0.00">
+              <button class="link-btn" type="button" id="btn-calc-fica">Estimate only: fill 7.65% of gross for all work (confirm actual withholding — ignores the Social Security wage cap and additional Medicare tax)</button>
+            </div>
+          </div>
+          <div id="row-other-list"></div>
+          <button class="btn btn-sm" type="button" id="btn-add-deduction">Add other deduction</button>
+          <p class="hint">“Other” deductions must be permissible under 29 CFR part 3; describe each one (it prints in Additional Remarks).</p>
+        </fieldset>
+
+        <p class="form-error" id="row-form-error" hidden></p>
+        <div class="modal-actions">
+          <button class="btn btn-danger-ghost" type="button" id="row-delete">Remove row</button>
+          <span class="spacer"></span>
+          <button class="btn" type="button" data-close-modal>Cancel</button>
+          <button class="btn btn-primary" type="submit" id="row-save">Save row</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Copy from any week (Pro) -->
+  <div class="modal-overlay" id="modal-copy" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="copy-modal-title">
+      <div class="modal-head">
+        <h2 id="copy-modal-title">Copy hours from a saved week</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Close">×</button>
+      </div>
+      <p class="modal-context">Creates a new payroll week in the selected project and copies worker rows and daily hours from the week you choose. Rates are synced from the destination project's classifications.</p>
+      <div id="copy-list" class="copy-list"></div>
+      <p class="form-error" id="copy-error" hidden></p>
+      <div class="modal-actions">
+        <button class="btn" type="button" data-close-modal>Cancel</button>
+        <button class="btn btn-primary" type="button" id="copy-confirm">Copy into new week</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pro / upgrade -->
+  <div class="modal-overlay" id="modal-pro" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pro-modal-title">
+      <div class="modal-head">
+        <h2 id="pro-modal-title">CertiForm Pro</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Close">×</button>
+      </div>
+      <p class="modal-context" id="pro-context">Free includes 1 project, 5 workers and 4 saved payroll weeks. Pro removes the limits and adds CSV import and bulk copy from any saved week.</p>
+      <div class="modal-pricing">
+        <div class="price-box">
+          <span class="price-name">Monthly</span>
+          <span class="price-value">$9<span class="price-per">/month</span></span>
+          <button class="btn btn-primary" type="button" id="btn-checkout-monthly">Subscribe monthly</button>
+        </div>
+        <div class="price-box">
+          <span class="price-name">Yearly</span>
+          <span class="price-value">$69<span class="price-per">/year</span></span>
+          <button class="btn btn-primary" type="button" id="btn-checkout-annual">Subscribe yearly</button>
+        </div>
+      </div>
+      <p class="notice" id="pro-unconfigured" hidden><strong>Checkout is not configured yet.</strong> Online checkout opens here once the product is published. A license key cannot be verified until then.</p>
+      <hr>
+      <div class="field">
+        <label for="pro-key">License key</label>
+        <input type="text" id="pro-key" maxlength="120" autocomplete="off" placeholder="Paste your Gumroad license key">
+        <div class="btn-row btn-row-top">
+          <button class="btn" type="button" id="btn-verify-license">Verify license key</button>
+          <button class="btn btn-danger-ghost" type="button" id="btn-deactivate" hidden>Deactivate Pro on this browser</button>
+        </div>
+      </div>
+      <p class="notice" id="pro-message" hidden></p>
+      <p class="hint" id="pro-status"></p>
+      <p class="hint">License verification is performed with Gumroad. This is a client-side gate: it keeps the app honest for buyers but is not a cryptographic protection of the code.</p>
+      <div class="modal-actions">
+        <span class="spacer"></span>
+        <button class="btn" type="button" data-close-modal>Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic confirm -->
+  <div class="modal-overlay" id="modal-confirm" hidden>
+    <div class="modal modal-narrow" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <div class="modal-head">
+        <h2 id="confirm-title">Confirm</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Close">×</button>
+      </div>
+      <p class="modal-context" id="confirm-message"></p>
+      <div class="modal-actions">
+        <button class="btn" type="button" id="confirm-cancel">Cancel</button>
+        <button class="btn btn-primary" type="button" id="confirm-ok">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-root" id="toast-root" aria-live="polite"></div>
+</body>
+</html>
